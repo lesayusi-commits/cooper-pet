@@ -31,6 +31,9 @@ nav button:active{transform:scale(.96);background:rgba(234,184,115,.3)}
 nav button:focus-visible,.card:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 nav button[aria-disabled=true]{opacity:.4}
 nav svg{width:22px;height:22px;stroke:var(--gold);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#shade,#lamp{position:absolute;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity 2s,background-color 2s}
+#shade{mix-blend-mode:multiply}
+#lamp{mix-blend-mode:screen;background:radial-gradient(ellipse 70% 45% at 12% 62%,rgba(255,170,90,.55),rgba(255,140,60,.18) 45%,transparent 75%)}
 #hint{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);padding:12px 18px;border-radius:14px;font-size:15px;white-space:nowrap;transition:opacity .6s;pointer-events:none;z-index:10}
 #hint.gone{opacity:0}
 #heart{position:fixed;width:42px;height:42px;pointer-events:none;opacity:0;transform:translate(-50%,-50%);z-index:11}
@@ -69,6 +72,7 @@ nav svg{width:22px;height:22px;stroke:var(--gold);fill:none;stroke-width:1.8;str
 <div id="stage">
   <video id="vA" playsinline muted preload="auto"></video>
   <video id="vB" playsinline muted preload="auto"></video>
+  <div id="shade"></div><div id="lamp"></div>
   <div class="top"></div><div class="bot"></div>
 </div>
 <header><h1>Cooper</h1><span class="hr"><span id="clock"></span><button id="bMic" aria-pressed="false" title="開了之後可以直接喊「散步」或叫牠的名字"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span>喊牠</span></button></span></header>
@@ -94,9 +98,9 @@ nav svg{width:22px;height:22px;stroke:var(--gold);fill:none;stroke-width:1.8;str
    {窩}_leave：起身走出畫面（結尾是空窩）；{窩}_enter：從空窩走回來趴下。
    eat_{食物}：飯碗畫面，走進來吃完再走出去。切場景時用交叉淡化。 */
 const BEDS = {
-  mat:   {name:'灰色大墊', idle:['breathe','ear','lookup','yawn','belly','sneeze','sit','scratch']},
-  round: {name:'圓圓窩',   idle:['breathe','lookup','yawn','belly','sit','scratch']},
-  white: {name:'白色毛毯', idle:['breathe','lookup','yawn','belly','sit','scratch']},
+  mat:   {name:'灰色大墊', idle:['breathe','ear','lookup','yawn','belly','sneeze','sit','scratch','talk']},
+  round: {name:'圓圓窩',   idle:['breathe','lookup','yawn','belly','sit','scratch','talk']},
+  white: {name:'白色毛毯', idle:['breathe','lookup','yawn','belly','sit','scratch','talk']},
 };
 const FOODS = {kibble:'飼料', chicken:'雞胸肉', potato:'地瓜', apple:'蘋果'};
 const CALM = new Set(['breathe','ear']);
@@ -105,7 +109,7 @@ const SHAKE_AT = 3400;   // 抓癢片段裡甩耳朵在 3.5–4.5 秒（看過�
 
 const $ = id => document.getElementById(id);
 const vids = [$('vA'), $('vB')];
-let front = -1, playing = null, history = [], script = [], reactQ = null, interrupt = null, planned = null;
+let cutIn = false, front = -1, playing = null, history = [], script = [], reactQ = null, interrupt = null, planned = null;
 
 /* ================= 內心狀態（不顯示，只影響行為） ================= */
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} };
@@ -115,8 +119,21 @@ S.miss = lastSeen ? Math.min(1, (Date.now() - lastSeen) / 36e5 / 12) : 0;
 const hunger = () => { const f = +LS('cooper_fed') || 0; return f ? Math.min(1, (Date.now() - f) / 36e5 / 8) : .6; };
 const full = () => Date.now() - (+LS('cooper_fed') || 0) < 10 * 60e3;
 setInterval(() => LS('cooper_last', Date.now()), 15000); LS('cooper_last', Date.now());
-function energy() { const h = new Date().getHours() + new Date().getMinutes() / 60; return h < 7 ? .25 : h < 11 ? .8 : h < 14 ? .6 : h < 16 ? .45 : h < 20 ? .7 : h < 22 ? .5 : .3; }
+const hourNow = () => { const m = location.hash.match(/t=([\d.]+)/); if (m) return +m[1]; const d = new Date(); return d.getHours() + d.getMinutes() / 60; };   // #t=21 可以測試晚上
+const night = () => { const h = hourNow(); return h >= 21.5 || h < 6; };
+let lastTalk = Date.now() - 4 * 60e3;   // 開 App 後至少 4 分鐘才會講話
+function energy() { const h = hourNow(); return h < 7 ? .25 : h < 11 ? .8 : h < 14 ? .6 : h < 16 ? .45 : h < 20 ? .7 : h < 22 ? .5 : .3; }
 $('stage').style.backgroundImage = `url(img/base_${S.bed}.jpg)`;
+/* 白天晚上：時刻 → 罩色、罩色濃度、檯燈亮度（中間線性內插） */
+const SKY = [[0,'#28385f',.80,.6],[5,'#28385f',.76,.5],[6.5,'#ffb27a',.38,.1],[8,'#fff0dc',.10,0],[12,'#ffffff',0,0],[16,'#ffe4bd',.14,0],[18,'#ff9a55',.40,.12],[19.5,'#3a4a7a',.66,.45],[21.5,'#28385f',.78,.6],[24,'#28385f',.80,.6]];
+const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+function sky() {
+  const h = hourNow() % 24; let i = SKY.findIndex(k => k[0] > h); if (i < 1) i = 1;
+  const [h0, c0, o0, l0] = SKY[i - 1], [h1, c1, o1, l1] = SKY[i], f = (h - h0) / (h1 - h0);
+  const c = hex(c0).map((v, j) => Math.round(v + (hex(c1)[j] - v) * f));
+  $('shade').style.backgroundColor = `rgb(${c})`; $('shade').style.opacity = o0 + (o1 - o0) * f; $('lamp').style.opacity = l0 + (l1 - l0) * f;
+}
+sky(); setInterval(sky, 60e3); addEventListener('hashchange', sky);
 
 /* ================= 有節制的隨機 ================= */
 function weighted(t) { const sum = t.reduce((a, [, w]) => a + w, 0); let r = Math.random() * sum; for (const [k, w] of t) if ((r -= w) <= 0) return k; return t[0][0]; }
@@ -124,20 +141,30 @@ const recent = (n, k = 4) => history.slice(-k).filter(x => x === n).length;
 function idlePick() {
   const e = energy(), tired = 1 - e, has = BEDS[S.bed].idle, hu = hunger(), fu = full();
   const t = [
-    ['breathe', 6 + (fu ? 3 : 0)],
+    ['breathe', 6 + (fu ? 3 : 0) + (night() ? 9 : 0)],                                 // 晚上多半在睡
     ['ear', recent(`${S.bed}_ear`) ? .4 : 2],
     ['yawn', recent(`${S.bed}_yawn`, 6) ? 0 : 1 + tired * 2.5 + (fu ? 1.5 : 0)],
     ['lookup', recent(`${S.bed}_lookup`, 5) ? .2 : .6 + e + S.miss * 2 + hu * 1.5],   // 餓了會一直看你
     ['belly', recent(`${S.bed}_belly`, 8) ? 0 : .15 + S.miss * .8],
     ['sneeze', recent(`${S.bed}_sneeze`, 15) ? 0 : .35],
-    ['sit', recent(`${S.bed}_sit`, 10) ? 0 : .25 + S.miss * .6],
-    ['scratch', recent(`${S.bed}_scratch`, 10) ? 0 : .3 + e * .4],                       // 日常：抓癢、甩耳朵（直升機）                         // 偶爾自己坐起來看你（胸口白毛）
+    ['sit', recent(`${S.bed}_sit`, 10) ? 0 : (.25 + S.miss * .6) * (night() ? .3 : 1)],   // 偶爾自己坐起來看你（胸口白毛）
+    ['scratch', recent(`${S.bed}_scratch`, 10) || night() ? 0 : .3 + e * .4],           // 日常：抓癢、甩耳朵（直升機）
+    ['talk', night() || Date.now() - lastTalk < 8 * 60e3 ? 0 : .35 + S.miss * .8],        // 偶遇：坐起來跟你講一大串話（至少隔 8 分鐘）
   ].filter(([k]) => has.includes(k));
   return `${S.bed}_${weighted(t)}`;
 }
 
 /* ================= 播放：兩個 video 交替 ================= */
-function load(v, name) { if (v.dataset.name !== name) { v.dataset.name = name; v.src = `clips/${name}.mp4`; v.load(); } }
+const blobs = {}, warming = new Set();
+async function warm(names) {   // 背景下載成記憶體裡的檔案，之後切換不用等網路
+  for (const n of names) {
+    if (blobs[n] || warming.has(n)) continue; warming.add(n);
+    try { const r = await fetch(`clips/${n}.mp4`); if (r.ok) blobs[n] = URL.createObjectURL(await r.blob()); } catch (e) {}
+    warming.delete(n);
+  }
+}
+const warmBed = b => warm([...(b === 'mat' ? ['mat_pet'] : []), ...['lookup', 'belly', 'sit', 'breathe'].concat(BEDS[b].idle).map(a => `${b}_${a}`), `${b}_leave`, `${b}_enter`, `${b}_walk`]);
+function load(v, name) { const src = blobs[name] || `clips/${name}.mp4`; if (v.dataset.name !== name || (blobs[name] && v.src !== src)) { v.dataset.name = name; v.src = src; v.load(); } }
 function ready(v) {
   return new Promise((ok, bad) => {
     if (v.readyState >= 2) return ok();
@@ -169,17 +196,18 @@ async function play(name, fade = 0) {
 }
 
 async function life() {
+  warmBed(S.bed);
   await play(S.miss > .4 || hunger() > .8 ? `${S.bed}_lookup` : `${S.bed}_breathe`);   // 太久沒來或餓了：一打開就抬頭看你
   for (;;) {
     let step;
     if (script.length) step = script.shift();
-    else if (reactQ) { step = { clip: reactQ }; reactQ = null; }
+    else if (reactQ) { step = { clip: reactQ, fade: cutIn ? 220 : 0 }; reactQ = null; cutIn = false; }   // 被打斷：短短淡過去，不要硬切
     else {
       if (Math.random() < .15 && !CALM.has(playing?.split('_')[1])) await sleep(400 + Math.random() * 1600);  // 偶爾停一下
       step = { clip: reactQ || planned || idlePick() }; reactQ = null;
     }
     if (step.away) { await away(); continue; }
-    if (step.bed) { S.bed = step.bed; LS('cooper_bed', S.bed); }
+    if (step.bed) { S.bed = step.bed; LS('cooper_bed', S.bed); warmBed(S.bed); }
     try { await play(step.clip, step.fade || 0); }
     catch (e) { console.warn(e); script = []; setBusy(false); await sleep(300); planned = `${S.bed}_breathe`; }
     if (step.last) { setBusy(false); step.last(); }
@@ -187,7 +215,8 @@ async function life() {
 }
 
 /* ================= 聲音、震動、愛心 ================= */
-const snd = Object.fromEntries([...WHINES, ...SQUEAKS, ...SHAKES].map(n => { const a = new Audio(`sounds/${n}.mp3`); a.preload = 'auto'; return [n, a]; }));
+const TALKS = Object.keys(BEDS).map(b => `talk_${b}`);
+const snd = Object.fromEntries([...WHINES, ...SQUEAKS, ...SHAKES, ...TALKS].map(n => { const a = new Audio(`sounds/${n}.mp3`); a.preload = 'auto'; return [n, a]; }));
 let lastSound = 0, byUser = false;
 function voice(list, delay = 0, vol = 1, force = false) {
   if (!S.unlocked || (!force && Date.now() - lastSound < 1500)) return; lastSound = Date.now();
@@ -195,12 +224,14 @@ function voice(list, delay = 0, vol = 1, force = false) {
 }
 function onStart(name) {
   const act = name.split('_')[1];
+  if (act === 'pet') voice(WHINES, 1200);
   if (act === 'lookup' && (byUser || hunger() > .7 || Math.random() < .35)) voice(WHINES, 900);
   if (act === 'sit') voice(WHINES, 1300);
   if (act === 'belly') voice(Math.random() < .6 ? WHINES : SQUEAKS, 1200);
   if (act === 'yawn' && Math.random() < .5) voice(SQUEAKS, 1500, .6);
   if (name.startsWith('eat_')) voice(SQUEAKS, 500, .8);
   if (act === 'scratch') voice(SHAKES, SHAKE_AT, 1, true);
+  if (act === 'talk') { lastTalk = Date.now(); voice([`talk_${name.split('_')[0]}`], 0, 1, true); }
   if (act === 'walk') { voice(SQUEAKS, 300, 1, true); setTimeout(() => voice(WHINES, 0, 1, true), 1700); }
   if (act === 'enter' && full()) voice(SQUEAKS, 2600, .7);
   byUser = false;
@@ -224,10 +255,10 @@ function react(source) {
   else if (many > 3) r = weighted([['belly', 3], ['lookup', 1]]);                                       // 舒服了：翻肚
   else r = weighted([['lookup', 3 + S.miss * 3], ['belly', 1 + S.miss], ['ear', has.includes('ear') ? 1 : 0]]);
   S.miss = Math.max(0, S.miss - .3);
-  const clip = `${S.bed}_${r}`;
+  const clip = r === 'lookup' && S.bed === 'mat' && source !== 'call' ? 'mat_pet' : `${S.bed}_${r}`;   // 灰墊：摸牠時畫面裡有手在摸
   if (clip === playing || reactQ === clip) return;
-  reactQ = clip; byUser = true;
-  if (CALM.has(playing?.split('_')[1]) && interrupt) interrupt();      // 正在做小動作：馬上回應
+  reactQ = clip; byUser = true; load(vids[1 - front], clip);   // 馬上開始準備這段
+  if (CALM.has(playing?.split('_')[1]) && interrupt) { cutIn = true; interrupt(); }      // 正在做小動作：馬上回應
   else if (r === 'lookup' || r === 'belly' || r === 'sit') voice(WHINES, 200);         // 大動作做完再回應，聲音先出來
 }
 function setBusy(b) { S.busy = b; ['bCall','bPet','bFeed','bBed','bWalk'].forEach(id => $(id).setAttribute('aria-disabled', b)); }

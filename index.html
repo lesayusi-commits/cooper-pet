@@ -103,7 +103,9 @@ const BEDS = {
   white: {name:'白色毛毯', idle:['breathe','lookup','yawn','belly','sit','scratch','talk']},
 };
 const FOODS = {kibble:'飼料', chicken:'雞胸肉', potato:'地瓜', apple:'蘋果'};
-const CALM = new Set(['breathe','ear']);
+const CALM = new Set(['breathe','ear','nlight','ndeep']);
+const isN = n => /_n(light|flip|flipr|deep|wake)$/.test(n || '');   // 夜景片段（真的晚上、檯燈）
+const deepNow = () => /_n(flip|deep)$/.test(playing || '');          // 現在是四腳朝天
 const WHINES = ['whine1','whine2','whine3','whine4'], SQUEAKS = ['squeak1','squeak2'], SHAKES = ['shake1','shake2'];
 const SHAKE_AT = 3400;   // 抓癢片段裡甩耳朵在 3.5–4.5 秒（看過三支成品）
 
@@ -134,7 +136,8 @@ function sky() {
   const h = hourNow() % 24; let i = SKY.findIndex(k => k[0] > h); if (i < 1) i = 1;
   const [h0, c0, o0, l0] = SKY[i - 1], [h1, c1, o1, l1] = SKY[i], f = (h - h0) / (h1 - h0);
   const c = hex(c0).map((v, j) => Math.round(v + (hex(c1)[j] - v) * f));
-  $('shade').style.backgroundColor = `rgb(${c})`; $('shade').style.opacity = o0 + (o1 - o0) * f; $('lamp').style.opacity = l0 + (l1 - l0) * f;
+  const n = isN(playing) ? 0 : 1;
+  $('shade').style.backgroundColor = `rgb(${c})`; $('shade').style.opacity = (o0 + (o1 - o0) * f) * n; $('lamp').style.opacity = (l0 + (l1 - l0) * f) * n;
 }
 sky(); setInterval(sky, 60e3); addEventListener('hashchange', sky);
 
@@ -142,7 +145,14 @@ sky(); setInterval(sky, 60e3); addEventListener('hashchange', sky);
 function weighted(t) { const sum = t.reduce((a, [, w]) => a + w, 0); let r = Math.random() * sum; for (const [k, w] of t) if ((r -= w) <= 0) return k; return t[0][0]; }
 const recent = (n, k = 4) => history.slice(-k).filter(x => x === n).length;
 function idlePick() {
-  if (asleep()) return `${S.bed}_breathe`;   // 睡著了：只有呼吸，不會突然抬頭、坐起來
+  const b = S.bed;
+  if (asleep()) {   // 晚上：淺睡幾輪 → 翻身四腳朝天熟睡 → 偶爾翻回淺睡
+    if (!isN(playing)) return `${b}_nlight`;
+    if (deepNow()) return recent(`${b}_ndeep`, 4) >= 3 && Math.random() < .2 ? `${b}_nflipr` : `${b}_ndeep`;
+    return recent(`${b}_nlight`, 4) >= 3 && Math.random() < .4 ? `${b}_nflip` : `${b}_nlight`;
+  }
+  if (deepNow()) return `${b}_nflipr`;   // 天亮了或被叫起來：先翻回趴著
+  if (isN(playing)) return `${b}_breathe`;   // 再淡回原本的畫面
   const e = energy(), tired = 1 - e, has = BEDS[S.bed].idle, hu = hunger(), fu = full();
   const t = [
     ['breathe', 6 + (fu ? 3 : 0) + (night() ? 9 : 0)],                                 // 晚上多半在睡
@@ -167,7 +177,9 @@ async function warm(names) {   // 背景下載成記憶體裡的檔案，之後�
     warming.delete(n);
   }
 }
-const warmBed = b => warm([...(b === 'mat' ? ['mat_pet'] : []), ...['lookup', 'belly', 'sit', 'breathe'].concat(BEDS[b].idle).map(a => `${b}_${a}`), `${b}_leave`, `${b}_enter`, `${b}_walk`]);
+const NIGHTS = ['nlight', 'nflip', 'nflipr', 'ndeep', 'nwake'];
+const warmBed = b => warm(night() ? NIGHTS.map(a => `${b}_${a}`).concat(dayClips(b)) : dayClips(b).concat(NIGHTS.map(a => `${b}_${a}`)));
+const dayClips = b => ([...(b === 'mat' ? ['mat_pet'] : []), ...['lookup', 'belly', 'sit', 'breathe'].concat(BEDS[b].idle).map(a => `${b}_${a}`), `${b}_leave`, `${b}_enter`, `${b}_walk`]);
 function load(v, name) { const src = blobs[name] || `clips/${name}.mp4`; if (v.dataset.name !== name || (blobs[name] && v.src !== src)) { v.dataset.name = name; v.src = src; v.load(); } }
 function ready(v) {
   return new Promise((ok, bad) => {
@@ -189,7 +201,7 @@ async function play(name, fade = 0) {
   else { v.style.transition = 'none'; v.style.opacity = 1; }
   try { await v.play(); } catch (e) { v.muted = true; await v.play().catch(() => {}); }
   if (old) { old.pause(); old.style.transition = 'none'; old.style.opacity = 0; }
-  front = vids.indexOf(v); playing = name; history.push(name); if (history.length > 40) history.shift();
+  front = vids.indexOf(v); playing = name; sky(); history.push(name); if (history.length > 40) history.shift();
   onStart(name);
   planned = script[0]?.clip || idlePick(); load(vids[1 - front], planned);   // 預先載入下一段
   dbg();
@@ -201,7 +213,7 @@ async function play(name, fade = 0) {
 
 async function life() {
   warmBed(S.bed);
-  await play(!asleep() && (S.miss > .4 || hunger() > .8) ? `${S.bed}_lookup` : `${S.bed}_breathe`);   // 太久沒來或餓了：一打開就抬頭看你
+  await play(asleep() ? `${S.bed}_nlight` : (S.miss > .4 || hunger() > .8) ? `${S.bed}_lookup` : `${S.bed}_breathe`);   // 太久沒來或餓了：一打開就抬頭看你
   for (;;) {
     let step;
     if (script.length) step = script.shift();
@@ -212,7 +224,7 @@ async function life() {
     }
     if (step.away) { await away(); continue; }
     if (step.bed) { S.bed = step.bed; LS('cooper_bed', S.bed); warmBed(S.bed); }
-    try { await play(step.clip, step.fade || 0); }
+    try { await play(step.clip, step.fade || (isN(step.clip) !== isN(playing) ? 2000 : 0)); }
     catch (e) { console.warn(e); script = []; setBusy(false); await sleep(300); planned = `${S.bed}_breathe`; }
     if (step.last) { setBusy(false); step.last(); }
   }
@@ -229,6 +241,7 @@ function voice(list, delay = 0, vol = 1, force = false) {
 function onStart(name) {
   const act = name.split('_')[1];
   if (act === 'pet') voice(WHINES, 1200);
+  if (act === 'nwake') voice(WHINES, 1800, .35);   // 睡迷糊：小小聲
   if (act === 'lookup' && (byUser || hunger() > .7 || Math.random() < .35)) voice(WHINES, 900);
   if (act === 'sit') voice(WHINES, 1300);
   if (act === 'belly') voice(Math.random() < .6 ? WHINES : SQUEAKS, 1200);
@@ -249,6 +262,14 @@ function unlock() {
 /* ================= 你對牠做的事 ================= */
 function react(source) {
   if (S.busy) return;
+  if (asleep()) {
+    const b = S.bed;
+    if (/_n(wake|flipr)$/.test(playing || '') || script.length) return;
+    script = deepNow() ? [{ clip: `${b}_nflipr`, fade: 300 }, { clip: `${b}_nwake` }] : [{ clip: `${b}_nwake`, fade: isN(playing) ? 300 : 2000 }];
+    byUser = true; load(vids[1 - front], script[0].clip);
+    if (interrupt && CALM.has(playing?.split('_')[1])) interrupt();
+    return;
+  }
   wake();
   const now = Date.now();
   S.petLog = S.petLog.filter(t => now - t < 40000); S.petLog.push(now);
@@ -323,9 +344,9 @@ stage.addEventListener('pointermove', e => {
   const n = Date.now(); if (n - lastStroke > 380) { lastStroke = n; haptic(); heart(e.clientX, e.clientY); }
   if (dist > 260) { dist = 0; S.petLog.push(n, n); react('stroke'); }
 });
-const guard = fn => () => { unlock(); if (S.busy) return; wake(); haptic(); fn(); };
-$('bPet').onclick = guard(() => { heart(innerWidth / 2, innerHeight * .62); react('tap'); });
-$('bCall').onclick = guard(() => react('call'));
+const guard = (fn, wk = true) => () => { unlock(); if (S.busy) return; if (wk) wake(); haptic(); fn(); };
+$('bPet').onclick = guard(() => { heart(innerWidth / 2, innerHeight * .62); react('tap'); }, false);
+$('bCall').onclick = guard(() => react('call'), false);
 $('bFeed').onclick = guard(() => openSheet('要給 Cooper 吃什麼？', Object.entries(FOODS).map(([id, label]) => ({ id, label, img: `img/food_${id}.jpg` })), feed));
 $('bBed').onclick = guard(() => openSheet('換一個窩', Object.entries(BEDS).map(([id, { name }]) => ({ id, label: name, img: `img/bed_${id}.jpg`, cur: id === S.bed })), changeBed));
 $('bWalk').onclick = guard(walk);

@@ -121,6 +121,9 @@ const full = () => Date.now() - (+LS('cooper_fed') || 0) < 10 * 60e3;
 setInterval(() => LS('cooper_last', Date.now()), 15000); LS('cooper_last', Date.now());
 const hourNow = () => { const m = location.hash.match(/t=([\d.]+)/); if (m) return +m[1]; const d = new Date(); return d.getHours() + d.getMinutes() / 60; };   // #t=21 可以測試晚上
 const night = () => { const h = hourNow(); return h >= 21.5 || h < 6; };
+let awakeUntil = 0;
+const asleep = () => night() && Date.now() > awakeUntil;
+const wake = () => { awakeUntil = Date.now() + 3 * 60e3; };
 let lastTalk = Date.now() - 4 * 60e3;   // 開 App 後至少 4 分鐘才會講話
 function energy() { const h = hourNow(); return h < 7 ? .25 : h < 11 ? .8 : h < 14 ? .6 : h < 16 ? .45 : h < 20 ? .7 : h < 22 ? .5 : .3; }
 $('stage').style.backgroundImage = `url(img/base_${S.bed}.jpg)`;
@@ -139,6 +142,7 @@ sky(); setInterval(sky, 60e3); addEventListener('hashchange', sky);
 function weighted(t) { const sum = t.reduce((a, [, w]) => a + w, 0); let r = Math.random() * sum; for (const [k, w] of t) if ((r -= w) <= 0) return k; return t[0][0]; }
 const recent = (n, k = 4) => history.slice(-k).filter(x => x === n).length;
 function idlePick() {
+  if (asleep()) return `${S.bed}_breathe`;   // 睡著了：只有呼吸，不會突然抬頭、坐起來
   const e = energy(), tired = 1 - e, has = BEDS[S.bed].idle, hu = hunger(), fu = full();
   const t = [
     ['breathe', 6 + (fu ? 3 : 0) + (night() ? 9 : 0)],                                 // 晚上多半在睡
@@ -197,7 +201,7 @@ async function play(name, fade = 0) {
 
 async function life() {
   warmBed(S.bed);
-  await play(S.miss > .4 || hunger() > .8 ? `${S.bed}_lookup` : `${S.bed}_breathe`);   // 太久沒來或餓了：一打開就抬頭看你
+  await play(!asleep() && (S.miss > .4 || hunger() > .8) ? `${S.bed}_lookup` : `${S.bed}_breathe`);   // 太久沒來或餓了：一打開就抬頭看你
   for (;;) {
     let step;
     if (script.length) step = script.shift();
@@ -228,7 +232,6 @@ function onStart(name) {
   if (act === 'lookup' && (byUser || hunger() > .7 || Math.random() < .35)) voice(WHINES, 900);
   if (act === 'sit') voice(WHINES, 1300);
   if (act === 'belly') voice(Math.random() < .6 ? WHINES : SQUEAKS, 1200);
-  if (act === 'yawn' && Math.random() < .5) voice(SQUEAKS, 1500, .6);
   if (name.startsWith('eat_')) voice(SQUEAKS, 500, .8);
   if (act === 'scratch') voice(SHAKES, SHAKE_AT, 1, true);
   if (act === 'talk') { lastTalk = Date.now(); voice([`talk_${name.split('_')[0]}`], 0, 1, true); }
@@ -246,6 +249,7 @@ function unlock() {
 /* ================= 你對牠做的事 ================= */
 function react(source) {
   if (S.busy) return;
+  wake();
   const now = Date.now();
   S.petLog = S.petLog.filter(t => now - t < 40000); S.petLog.push(now);
   const many = S.petLog.length, has = BEDS[S.bed].idle;
@@ -319,7 +323,7 @@ stage.addEventListener('pointermove', e => {
   const n = Date.now(); if (n - lastStroke > 380) { lastStroke = n; haptic(); heart(e.clientX, e.clientY); }
   if (dist > 260) { dist = 0; S.petLog.push(n, n); react('stroke'); }
 });
-const guard = fn => () => { unlock(); if (S.busy) return; haptic(); fn(); };
+const guard = fn => () => { unlock(); if (S.busy) return; wake(); haptic(); fn(); };
 $('bPet').onclick = guard(() => { heart(innerWidth / 2, innerHeight * .62); react('tap'); });
 $('bCall').onclick = guard(() => react('call'));
 $('bFeed').onclick = guard(() => openSheet('要給 Cooper 吃什麼？', Object.entries(FOODS).map(([id, label]) => ({ id, label, img: `img/food_${id}.jpg` })), feed));
@@ -368,7 +372,7 @@ $('bMic').onclick = () => {
 /* ================= 時鐘、除錯（網址加 #debug） ================= */
 const tick = () => $('clock').textContent = new Date().toLocaleTimeString('zh-TW', { hour: 'numeric', minute: '2-digit' });
 tick(); setInterval(tick, 20000);
-function dbg() { if (location.hash !== '#debug') return; const d = $('debug'); d.style.display = 'block'; d.textContent = `在做：${playing}\n下一段：${script[0]?.clip || planned}\n窩：${S.bed}  精神 ${energy().toFixed(2)}\n想你 ${S.miss.toFixed(2)}  餓 ${hunger().toFixed(2)}\n最近：${history.slice(-5).join(' ')}`; }
+function dbg() { if (!location.hash.includes('debug')) return; const d = $('debug'); d.style.display = 'block'; d.textContent = `在做：${playing}\n下一段：${script[0]?.clip || planned}\n窩：${S.bed}  精神 ${energy().toFixed(2)}\n想你 ${S.miss.toFixed(2)}  餓 ${hunger().toFixed(2)}\n最近：${history.slice(-5).join(' ')}`; }
 setTimeout(() => $('hint').classList.add('gone'), 7000);
 
 life();

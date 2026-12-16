@@ -48,6 +48,19 @@ nav svg{width:22px;height:22px;stroke:var(--gold);fill:none;stroke-width:1.8;str
 .card.cur{border-color:var(--gold)}
 .card:active{transform:scale(.97)}
 #hap{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
+#bMic{pointer-events:auto;appearance:none;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--ink);border-radius:999px;height:36px;padding:0 12px;font:500 13px "Noto Sans TC",sans-serif;display:flex;align-items:center;gap:6px;cursor:pointer;margin-left:10px}
+#bMic svg{width:16px;height:16px;stroke:var(--gold);fill:none;stroke-width:1.8;stroke-linecap:round}
+#bMic.on{background:rgba(234,184,115,.35)}
+#bMic.on svg{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.hr{display:flex;align-items:center}
+#heard{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 72px);transform:translateX(-50%);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);padding:6px 14px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .4s;pointer-events:none;z-index:10;white-space:nowrap}
+#heard.show{opacity:1}
+#away{position:fixed;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(20,13,7,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .6s}
+#away.show{opacity:1;pointer-events:auto}
+#away h2{margin:0;font:800 30px Nunito,"Noto Sans TC",sans-serif}
+#away p{margin:0;opacity:.85}
+#away button{appearance:none;border:1px solid var(--line);background:var(--glass);color:var(--ink);border-radius:999px;min-height:48px;padding:0 24px;font:500 15px "Noto Sans TC",sans-serif;cursor:pointer;margin-top:8px}
 #debug{position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 70px);font:12px/1.4 ui-monospace,monospace;background:rgba(0,0,0,.55);padding:6px 8px;border-radius:8px;display:none;white-space:pre;z-index:12}
 @media (prefers-reduced-motion:reduce){#heart.pop{animation:none}#sheet .panel{transition:none}}
 </style>
@@ -58,13 +71,16 @@ nav svg{width:22px;height:22px;stroke:var(--gold);fill:none;stroke-width:1.8;str
   <video id="vB" playsinline muted preload="auto"></video>
   <div class="top"></div><div class="bot"></div>
 </div>
-<header><h1>Cooper</h1><span id="clock"></span></header>
+<header><h1>Cooper</h1><span class="hr"><span id="clock"></span><button id="bMic" aria-pressed="false" title="開了之後可以直接喊「散步」或叫牠的名字"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span>喊牠</span></button></span></header>
+<div id="heard" aria-live="polite"></div>
+<div id="away" aria-live="polite"><h2>出門散步囉</h2><p id="awayTime">Cooper 跟你出去了</p><button id="bHome">帶牠回家</button></div>
 <div id="hint">點點牠，或用手指慢慢摸牠</div>
 <svg id="heart" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 5 6.6 5c2.1 0 3.6 1.2 5.4 3.1C13.8 6.2 15.3 5 17.4 5 21 5 23 8.6 21.6 11.8 19.5 16.4 12 21 12 21z" fill="#f2b8a0"/></svg>
 <nav>
   <button id="bCall"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10H4zM16 9a4 4 0 010 6M18.5 6.5a7.5 7.5 0 010 11"/></svg>叫牠</button>
   <button id="bPet"><svg viewBox="0 0 24 24"><path d="M7 11V6.5a1.5 1.5 0 013 0V11m0-1V4.5a1.5 1.5 0 013 0V10m0 0V5.5a1.5 1.5 0 013 0V12m0-2.5a1.5 1.5 0 013 0V15a6 6 0 01-6 6h-1.5a6 6 0 01-5-2.7L4 14.2a1.5 1.5 0 012.4-1.8L7 13"/></svg>摸摸</button>
   <button id="bFeed"><svg viewBox="0 0 24 24"><path d="M3 13h18l-1.5 5.5a2 2 0 01-2 1.5h-11a2 2 0 01-2-1.5L3 13zM7 13c0-2 1-3 2.5-3S12 11 12 13m0 0c0-2.5 1.5-4 3-4s2.5 1.5 2.5 4"/></svg>餵食</button>
+  <button id="bWalk"><svg viewBox="0 0 24 24"><path d="M13 4a1.5 1.5 0 110 3 1.5 1.5 0 010-3zM9 21l2-6 2.5 2V21M7 11l3-3h3l2 4 3 1M11 15l-1-4"/></svg>散步</button>
   <button id="bBed"><svg viewBox="0 0 24 24"><path d="M3 18v-5a3 3 0 013-3h12a3 3 0 013 3v5M3 18h18M3 18v2m18-2v2M7 10V8a2 2 0 012-2h6a2 2 0 012 2v2"/></svg>換窩</button>
 </nav>
 <div id="sheet" aria-hidden="true"><div class="panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><h2 id="sheetTitle"></h2><div id="cards"></div></div></div>
@@ -78,13 +94,14 @@ nav svg{width:22px;height:22px;stroke:var(--gold);fill:none;stroke-width:1.8;str
    {窩}_leave：起身走出畫面（結尾是空窩）；{窩}_enter：從空窩走回來趴下。
    eat_{食物}：飯碗畫面，走進來吃完再走出去。切場景時用交叉淡化。 */
 const BEDS = {
-  mat:   {name:'灰色大墊', idle:['breathe','ear','lookup','yawn','belly','sneeze','sit']},
-  round: {name:'圓圓窩',   idle:['breathe','lookup','yawn','belly','sit']},
-  white: {name:'白色毛毯', idle:['breathe','lookup','yawn','belly','sit']},
+  mat:   {name:'灰色大墊', idle:['breathe','ear','lookup','yawn','belly','sneeze','sit','scratch']},
+  round: {name:'圓圓窩',   idle:['breathe','lookup','yawn','belly','sit','scratch']},
+  white: {name:'白色毛毯', idle:['breathe','lookup','yawn','belly','sit','scratch']},
 };
 const FOODS = {kibble:'飼料', chicken:'雞胸肉', potato:'地瓜', apple:'蘋果'};
 const CALM = new Set(['breathe','ear']);
-const WHINES = ['whine1','whine2','whine3','whine4'], SQUEAKS = ['squeak1','squeak2'];
+const WHINES = ['whine1','whine2','whine3','whine4'], SQUEAKS = ['squeak1','squeak2'], SHAKES = ['shake1','shake2'];
+const SHAKE_AT = 3400;   // 抓癢片段裡甩耳朵在 3.5–4.5 秒（看過三支成品）
 
 const $ = id => document.getElementById(id);
 const vids = [$('vA'), $('vB')];
@@ -113,7 +130,8 @@ function idlePick() {
     ['lookup', recent(`${S.bed}_lookup`, 5) ? .2 : .6 + e + S.miss * 2 + hu * 1.5],   // 餓了會一直看你
     ['belly', recent(`${S.bed}_belly`, 8) ? 0 : .15 + S.miss * .8],
     ['sneeze', recent(`${S.bed}_sneeze`, 15) ? 0 : .35],
-    ['sit', recent(`${S.bed}_sit`, 10) ? 0 : .25 + S.miss * .6],                         // 偶爾自己坐起來看你（胸口白毛）
+    ['sit', recent(`${S.bed}_sit`, 10) ? 0 : .25 + S.miss * .6],
+    ['scratch', recent(`${S.bed}_scratch`, 10) ? 0 : .3 + e * .4],                       // 日常：抓癢、甩耳朵（直升機）                         // 偶爾自己坐起來看你（胸口白毛）
   ].filter(([k]) => has.includes(k));
   return `${S.bed}_${weighted(t)}`;
 }
@@ -160,6 +178,7 @@ async function life() {
       if (Math.random() < .15 && !CALM.has(playing?.split('_')[1])) await sleep(400 + Math.random() * 1600);  // 偶爾停一下
       step = { clip: reactQ || planned || idlePick() }; reactQ = null;
     }
+    if (step.away) { await away(); continue; }
     if (step.bed) { S.bed = step.bed; LS('cooper_bed', S.bed); }
     try { await play(step.clip, step.fade || 0); }
     catch (e) { console.warn(e); script = []; setBusy(false); await sleep(300); planned = `${S.bed}_breathe`; }
@@ -168,10 +187,10 @@ async function life() {
 }
 
 /* ================= 聲音、震動、愛心 ================= */
-const snd = Object.fromEntries([...WHINES, ...SQUEAKS].map(n => { const a = new Audio(`sounds/${n}.mp3`); a.preload = 'auto'; return [n, a]; }));
+const snd = Object.fromEntries([...WHINES, ...SQUEAKS, ...SHAKES].map(n => { const a = new Audio(`sounds/${n}.mp3`); a.preload = 'auto'; return [n, a]; }));
 let lastSound = 0, byUser = false;
-function voice(list, delay = 0, vol = 1) {
-  if (!S.unlocked || Date.now() - lastSound < 1500) return; lastSound = Date.now();
+function voice(list, delay = 0, vol = 1, force = false) {
+  if (!S.unlocked || (!force && Date.now() - lastSound < 1500)) return; lastSound = Date.now();
   setTimeout(() => { const a = snd[list[Math.floor(Math.random() * list.length)]]; a.volume = vol; a.currentTime = 0; a.play().catch(() => {}); }, delay);
 }
 function onStart(name) {
@@ -181,6 +200,8 @@ function onStart(name) {
   if (act === 'belly') voice(Math.random() < .6 ? WHINES : SQUEAKS, 1200);
   if (act === 'yawn' && Math.random() < .5) voice(SQUEAKS, 1500, .6);
   if (name.startsWith('eat_')) voice(SQUEAKS, 500, .8);
+  if (act === 'scratch') voice(SHAKES, SHAKE_AT, 1, true);
+  if (act === 'walk') { voice(SQUEAKS, 300, 1, true); setTimeout(() => voice(WHINES, 0, 1, true), 1700); }
   if (act === 'enter' && full()) voice(SQUEAKS, 2600, .7);
   byUser = false;
 }
@@ -209,7 +230,7 @@ function react(source) {
   if (CALM.has(playing?.split('_')[1]) && interrupt) interrupt();      // 正在做小動作：馬上回應
   else if (r === 'lookup' || r === 'belly' || r === 'sit') voice(WHINES, 200);         // 大動作做完再回應，聲音先出來
 }
-function setBusy(b) { S.busy = b; ['bCall','bPet','bFeed','bBed'].forEach(id => $(id).setAttribute('aria-disabled', b)); }
+function setBusy(b) { S.busy = b; ['bCall','bPet','bFeed','bBed','bWalk'].forEach(id => $(id).setAttribute('aria-disabled', b)); }
 
 function feed(food) {
   const b = S.bed; setBusy(true); reactQ = null;
@@ -219,6 +240,22 @@ function feed(food) {
     { clip: `${b}_enter`, fade: 700, last: () => { LS('cooper_fed', Date.now()); } },
   ];
   if (CALM.has(playing?.split('_')[1]) && interrupt) interrupt();
+}
+function walk() {
+  if (S.busy) return;
+  const b = S.bed; setBusy(true); reactQ = null;
+  script = [ { clip: `${b}_walk` }, { away: true }, { clip: `${b}_enter`, fade: 900, last: () => LS('cooper_walked', Date.now()) } ];
+  if (interrupt) interrupt();   // 聽到散步：不管在做什麼都馬上跳起來
+}
+let homeNow = null;
+function away() {   // 出門中：之後可以換成 AR 散步
+  const t0 = Date.now(); $('away').classList.add('show');
+  const tick = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); $('awayTime').textContent = s < 60 ? `已經出門 ${s} 秒` : `已經出門 ${Math.floor(s / 60)} 分 ${s % 60} 秒`; }, 1000);
+  return new Promise(res => {
+    const done = () => { clearInterval(tick); clearTimeout(auto); homeNow = null; $('away').classList.remove('show'); res(); };
+    const auto = setTimeout(done, 3 * 60e3);   // 最多三分鐘自己回家
+    homeNow = done;
+  });
 }
 function changeBed(nb) {
   if (nb === S.bed) return;
@@ -256,7 +293,46 @@ $('bPet').onclick = guard(() => { heart(innerWidth / 2, innerHeight * .62); reac
 $('bCall').onclick = guard(() => react('call'));
 $('bFeed').onclick = guard(() => openSheet('要給 Cooper 吃什麼？', Object.entries(FOODS).map(([id, label]) => ({ id, label, img: `img/food_${id}.jpg` })), feed));
 $('bBed').onclick = guard(() => openSheet('換一個窩', Object.entries(BEDS).map(([id, { name }]) => ({ id, label: name, img: `img/bed_${id}.jpg`, cur: id === S.bed })), changeBed));
+$('bWalk').onclick = guard(walk);
+$('bHome').onclick = () => { haptic(); homeNow && homeNow(); };
 document.querySelectorAll('nav button').forEach(b => b.addEventListener('pointerdown', e => e.stopPropagation()));
+
+/* ================= 喊牠：用麥克風聽「散步」和牠的名字 ================= */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false;
+function heard(text) { const h = $('heard'); h.textContent = `「${text}」`; h.classList.add('show'); clearTimeout(heard.t); heard.t = setTimeout(() => h.classList.remove('show'), 1800); }
+function onSpeech(text) {
+  const t = text.replace(/\s/g, '');
+  if (/散步|散散步|出去玩|出門/.test(t)) { heard(t); unlock(); if (!S.busy) { haptic(); walk(); } return true; }
+  if (/cooper|酷柏|庫柏|酷伯|庫伯|古柏|寶貝|過來|乖/i.test(t)) { heard(t); unlock(); haptic(); react('call'); return true; }
+  if (/吃飯|吃東西|餓/.test(t)) { heard(t); unlock(); if (!S.busy) $('bFeed').click(); return true; }
+  return false;
+}
+function startRec() {
+  rec = new SR(); rec.lang = 'zh-TW'; rec.continuous = true; rec.interimResults = true;
+  let lastHit = 0;
+  rec.onresult = e => {
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (Date.now() - lastHit < 2500) return;   // 同一句話只反應一次
+      if (onSpeech(e.results[i][0].transcript)) lastHit = Date.now();
+    }
+  };
+  rec.onend = () => { if (listening) setTimeout(() => { try { rec.start(); } catch (e) {} }, 300); };
+  rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') setMic(false, '麥克風沒有開放'); };
+  rec.start();
+}
+function setMic(on, msg) {
+  listening = on; $('bMic').classList.toggle('on', on); $('bMic').setAttribute('aria-pressed', on);
+  $('bMic').querySelector('span').textContent = on ? '在聽' : '喊牠';
+  if (msg) heard(msg);
+  if (!on && rec) { try { rec.stop(); } catch (e) {} }
+}
+if (!SR) $('bMic').style.display = 'none';
+$('bMic').onclick = () => {
+  unlock(); haptic();
+  if (listening) return setMic(false);
+  try { startRec(); setMic(true, '說「散步」或叫牠的名字'); } catch (e) { setMic(false, '這台手機不能用語音'); }
+};
 
 /* ================= 時鐘、除錯（網址加 #debug） ================= */
 const tick = () => $('clock').textContent = new Date().toLocaleTimeString('zh-TW', { hour: 'numeric', minute: '2-digit' });

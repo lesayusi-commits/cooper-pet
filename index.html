@@ -102,7 +102,7 @@ const BEDS = {
   round: {name:'圓圓窩',   idle:['breathe','lookup','yawn','belly','sit','scratch','talk']},
   white: {name:'白色毛毯', idle:['breathe','lookup','yawn','belly','sit','scratch','talk']},
 };
-const FOODS = {kibble:'飼料', chicken:'雞胸肉', potato:'地瓜', apple:'蘋果'};
+const FOODS = {kibble:'飼料', chicken:'雞胸肉', carrot:'紅蘿蔔', milk:'牛奶'};
 const CALM = new Set(['breathe','ear','nlight','ndeep']);
 const isN = n => /_n(light|flip|flipr|deep|wake)$/.test(n || '');   // 夜景片段（真的晚上、檯燈）
 const deepNow = () => /_n(flip|deep)$/.test(playing || '');          // 現在是四腳朝天
@@ -123,7 +123,7 @@ const full = () => Date.now() - (+LS('cooper_fed') || 0) < 10 * 60e3;
 setInterval(() => LS('cooper_last', Date.now()), 15000); LS('cooper_last', Date.now());
 const hourNow = () => { const m = location.hash.match(/t=([\d.]+)/); if (m) return +m[1]; const d = new Date(); return d.getHours() + d.getMinutes() / 60; };   // #t=21 可以測試晚上
 const night = () => { const h = hourNow(); return h >= 21.5 || h < 6; };
-let awakeUntil = 0;
+let awakeUntil = 0, deepUntil = 0;
 const asleep = () => night() && Date.now() > awakeUntil;
 const wake = () => { awakeUntil = Date.now() + 3 * 60e3; };
 let lastTalk = Date.now() - 4 * 60e3;   // 開 App 後至少 4 分鐘才會講話
@@ -148,7 +148,8 @@ function idlePick() {
   const b = S.bed;
   if (asleep()) {   // 晚上：淺睡幾輪 → 翻身四腳朝天熟睡 → 偶爾翻回淺睡
     if (!isN(playing)) return `${b}_nlight`;
-    if (deepNow()) return recent(`${b}_ndeep`, 4) >= 3 && Math.random() < .2 ? `${b}_nflipr` : `${b}_ndeep`;
+    if (playing.endsWith('_nflip')) deepUntil = Date.now() + (10 + Math.random() * 10) * 60e3;
+    if (deepNow()) return Date.now() > deepUntil ? `${b}_nflipr` : `${b}_ndeep`;
     return recent(`${b}_nlight`, 4) >= 3 && Math.random() < .4 ? `${b}_nflip` : `${b}_nlight`;
   }
   if (deepNow()) return `${b}_nflipr`;   // 天亮了或被叫起來：先翻回趴著
@@ -178,12 +179,15 @@ async function warm(names) {   // 背景下載成記憶體裡的檔案，之後�
   }
 }
 const NIGHTS = ['nlight', 'nflip', 'nflipr', 'ndeep', 'nwake'];
-const warmBed = b => warm(night() ? NIGHTS.map(a => `${b}_${a}`).concat(dayClips(b)) : dayClips(b).concat(NIGHTS.map(a => `${b}_${a}`)));
+function trim(b) {   // 換窩 20 秒後，放掉別的窩的片段
+  setTimeout(() => { for (const n of Object.keys(blobs)) if (!n.startsWith(b + '_') && !n.startsWith('eat_') && n !== playing) { URL.revokeObjectURL(blobs[n]); delete blobs[n]; } }, 20e3);
+}
+const warmBed = b => (trim(b), warm(night() ? NIGHTS.map(a => `${b}_${a}`).concat(dayClips(b)) : dayClips(b).concat(NIGHTS.map(a => `${b}_${a}`))));
 const dayClips = b => ([...(b === 'mat' ? ['mat_pet'] : []), ...['lookup', 'belly', 'sit', 'breathe'].concat(BEDS[b].idle).map(a => `${b}_${a}`), `${b}_leave`, `${b}_enter`, `${b}_walk`]);
 function load(v, name) { const src = blobs[name] || `clips/${name}.mp4`; if (v.dataset.name !== name || (blobs[name] && v.src !== src)) { v.dataset.name = name; v.src = src; v.load(); } }
 function ready(v) {
   return new Promise((ok, bad) => {
-    if (v.readyState >= 2) return ok();
+    if (v.readyState >= 2 && !v.seeking) return ok();
     const done = () => { clean(); ok(); }, fail = () => { clean(); bad(new Error('load ' + v.dataset.name)); };
     const to = setTimeout(fail, 8000);
     const EV = ['loadeddata', 'canplay', 'seeked'];   // 倒帶回第一格只會觸發 seeked

@@ -3,35 +3,53 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cooper">
+<meta name="theme-color" content="#1a120b">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="icon" href="img/icon-180.png">
 <title>Cooper</title>
-<meta name="claude:search" content="A living virtual pet: an elderly long-haired dachshund lies on a grey cushion in a sunlit room, filmed from one fixed camera. Short clips chain seamlessly so it breathes, twitches an ear, yawns, looks up, sneezes or rolls over for belly rubs on its own; touching it plays reactions with its real whimpering sounds. Like a modern tamagotchi or digital pet made from one real dog.">
+<meta name="claude:search" content="A living virtual pet: an elderly long-haired dachshund in a sunlit room, filmed from one fixed camera. Short clips chain seamlessly so it breathes, twitches an ear, yawns, looks up, sneezes or rolls over on its own; touching it plays reactions with its real whimpering sounds. You can feed it (kibble, chicken, sweet potato, apple) and change its bed (grey mat, round bed, white fluffy rug). Like a modern tamagotchi made from one real dog.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@800&family=Noto+Sans+TC:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--ink:#fff7ec;--gold:#eab873;--glass:rgba(30,20,12,.5);--line:rgba(255,240,220,.16)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#1a120b;color:var(--ink);font:16px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
-#stage{position:fixed;inset:0;overflow:hidden;touch-action:none;background:#1a120b url(base_lie.jpg) center/cover no-repeat}
-#stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;visibility:hidden}
-#stage video.on{visibility:visible}
-.top{position:absolute;left:0;right:0;top:0;height:22%;background:linear-gradient(rgba(14,8,3,.55),transparent);pointer-events:none}
-.bot{position:absolute;left:0;right:0;bottom:0;height:24%;background:linear-gradient(transparent,rgba(14,8,3,.6));pointer-events:none}
-header{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 16px) 22px 0;pointer-events:none;display:flex;align-items:baseline;justify-content:space-between}
+#stage{position:fixed;inset:0;overflow:hidden;touch-action:none;background:#1a120b center/cover no-repeat}
+#stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+.top{position:absolute;left:0;right:0;top:0;height:22%;background:linear-gradient(rgba(14,8,3,.55),transparent);pointer-events:none;z-index:5}
+.bot{position:absolute;left:0;right:0;bottom:0;height:26%;background:linear-gradient(transparent,rgba(14,8,3,.65));pointer-events:none;z-index:5}
+header{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 16px) 22px 0;pointer-events:none;display:flex;align-items:baseline;justify-content:space-between;z-index:10}
 h1{margin:0;font:800 38px/1.05 Nunito,sans-serif}
 #clock{font-size:15px;opacity:.85}
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:12px;padding:0 18px calc(env(safe-area-inset-bottom) + 20px)}
-nav button{appearance:none;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--ink);border-radius:999px;min-height:52px;padding:0 22px;font:500 15px "Noto Sans TC",sans-serif;display:flex;align-items:center;gap:8px;cursor:pointer}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:10px;padding:0 14px calc(env(safe-area-inset-bottom) + 18px);z-index:10}
+nav button{appearance:none;flex:1;max-width:92px;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--ink);border-radius:20px;min-height:62px;padding:8px 4px;font:500 13px "Noto Sans TC",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;transition:opacity .3s}
 nav button:active{transform:scale(.96);background:rgba(234,184,115,.3)}
-nav button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-nav svg{width:20px;height:20px;stroke:var(--gold);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#hint{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);padding:12px 18px;border-radius:14px;font-size:15px;white-space:nowrap;transition:opacity .6s;pointer-events:none}
+nav button:focus-visible,.card:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+nav button[aria-disabled=true]{opacity:.4}
+nav svg{width:22px;height:22px;stroke:var(--gold);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#hint{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);padding:12px 18px;border-radius:14px;font-size:15px;white-space:nowrap;transition:opacity .6s;pointer-events:none;z-index:10}
 #hint.gone{opacity:0}
-#heart{position:fixed;width:42px;height:42px;pointer-events:none;opacity:0;transform:translate(-50%,-50%)}
+#heart{position:fixed;width:42px;height:42px;pointer-events:none;opacity:0;transform:translate(-50%,-50%);z-index:11}
 #heart.pop{animation:pop .9s ease-out}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}25%{opacity:.9}100%{opacity:0;transform:translate(-50%,-150%) scale(1.1)}}
+/* 選單 */
+#sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;background:rgba(10,6,3,0);pointer-events:none;transition:background .3s}
+#sheet.open{background:rgba(10,6,3,.45);pointer-events:auto}
+#sheet .panel{width:100%;background:rgba(36,24,15,.88);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:1px solid var(--line);border-radius:24px 24px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);transform:translateY(100%);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+#sheet.open .panel{transform:none}
+#sheet h2{margin:0 4px 12px;font:500 17px "Noto Sans TC",sans-serif}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:10px}
+.card{appearance:none;border:1px solid var(--line);background:rgba(255,240,220,.06);border-radius:16px;padding:0 0 8px;color:var(--ink);font:500 13px "Noto Sans TC",sans-serif;cursor:pointer;overflow:hidden;text-align:center}
+.card img{display:block;width:100%;aspect-ratio:1;object-fit:cover;margin-bottom:6px}
+.card.cur{border-color:var(--gold)}
+.card:active{transform:scale(.97)}
 #hap{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden}
-#debug{position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 70px);font:12px/1.4 ui-monospace,monospace;background:rgba(0,0,0,.55);padding:6px 8px;border-radius:8px;display:none;white-space:pre}
-@media (prefers-reduced-motion:reduce){#heart.pop{animation:none}}
+#debug{position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 70px);font:12px/1.4 ui-monospace,monospace;background:rgba(0,0,0,.55);padding:6px 8px;border-radius:8px;display:none;white-space:pre;z-index:12}
+@media (prefers-reduced-motion:reduce){#heart.pop{animation:none}#sheet .panel{transition:none}}
 </style>
 </head>
 <body>
@@ -46,102 +64,126 @@ nav svg{width:20px;height:20px;stroke:var(--gold);fill:none;stroke-width:1.8;str
 <nav>
   <button id="bCall"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10H4zM16 9a4 4 0 010 6M18.5 6.5a7.5 7.5 0 010 11"/></svg>叫牠</button>
   <button id="bPet"><svg viewBox="0 0 24 24"><path d="M7 11V6.5a1.5 1.5 0 013 0V11m0-1V4.5a1.5 1.5 0 013 0V10m0 0V5.5a1.5 1.5 0 013 0V12m0-2.5a1.5 1.5 0 013 0V15a6 6 0 01-6 6h-1.5a6 6 0 01-5-2.7L4 14.2a1.5 1.5 0 012.4-1.8L7 13"/></svg>摸摸</button>
+  <button id="bFeed"><svg viewBox="0 0 24 24"><path d="M3 13h18l-1.5 5.5a2 2 0 01-2 1.5h-11a2 2 0 01-2-1.5L3 13zM7 13c0-2 1-3 2.5-3S12 11 12 13m0 0c0-2.5 1.5-4 3-4s2.5 1.5 2.5 4"/></svg>餵食</button>
+  <button id="bBed"><svg viewBox="0 0 24 24"><path d="M3 18v-5a3 3 0 013-3h12a3 3 0 013 3v5M3 18h18M3 18v2m18-2v2M7 10V8a2 2 0 012-2h6a2 2 0 012 2v2"/></svg>換窩</button>
 </nav>
+<div id="sheet" aria-hidden="true"><div class="panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><h2 id="sheetTitle"></h2><div id="cards"></div></div></div>
 <div id="debug"></div>
 <label id="hap"><input type="checkbox" switch></label>
 
 <script>
 {
-/* ---------- 動作庫：每段首尾都是同一張「趴著」畫面，所以任兩段都能直接接 ---------- */
-const CLIPS = {
-  breathe:{kind:'idle', calm:true},   // 呼吸、眨眼
-  ear:    {kind:'idle', calm:true},   // 耳朵抖一下
-  yawn:   {kind:'idle'},              // 打哈欠
-  lookup: {kind:'react'},             // 抬頭看你、搖尾巴
-  belly:  {kind:'react'},             // 翻肚討摸
-  sneeze: {kind:'rare'}               // 打噴嚏
+/* ================= 動作庫 =================
+   每個窩有自己的待機片段，首尾都是「趴在這個窩上」同一張畫面，任兩段可直接接。
+   {窩}_leave：起身走出畫面（結尾是空窩）；{窩}_enter：從空窩走回來趴下。
+   eat_{食物}：飯碗畫面，走進來吃完再走出去。切場景時用交叉淡化。 */
+const BEDS = {
+  mat:   {name:'灰色大墊', idle:['breathe','ear','lookup','yawn','belly','sneeze','sit']},
+  round: {name:'圓圓窩',   idle:['breathe','lookup','yawn','belly','sit']},
+  white: {name:'白色毛毯', idle:['breathe','lookup','yawn','belly','sit']},
 };
+const FOODS = {kibble:'飼料', chicken:'雞胸肉', potato:'地瓜', apple:'蘋果'};
+const CALM = new Set(['breathe','ear']);
 const WHINES = ['whine1','whine2','whine3','whine4'], SQUEAKS = ['squeak1','squeak2'];
 
 const $ = id => document.getElementById(id);
 const vids = [$('vA'), $('vB')];
-let cur = -1, playing = null, queued = null, history = [];
+let front = -1, playing = null, history = [], script = [], reactQ = null, interrupt = null, planned = null;
 
-/* ---------- 內心狀態（不顯示數值，只影響行為） ---------- */
-const S = { energy: .7, miss: 0, petLog: [], unlocked: false };
-try {
-  const last = +localStorage.getItem('cooper_last') || 0;
-  const hrs = last ? (Date.now() - last) / 36e5 : 0;
-  S.miss = Math.min(1, hrs / 12);
-} catch (e) {}
-const saveSeen = () => { try { localStorage.setItem('cooper_last', Date.now()); } catch (e) {} };
-setInterval(saveSeen, 15000); saveSeen();
-function energyNow() { const h = new Date().getHours() + new Date().getMinutes() / 60; return h < 7 ? .25 : h < 11 ? .8 : h < 14 ? .6 : h < 16 ? .45 : h < 20 ? .7 : h < 22 ? .5 : .3; }
+/* ================= 內心狀態（不顯示，只影響行為） ================= */
+const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} };
+const S = { bed: BEDS[LS('cooper_bed')] ? LS('cooper_bed') : 'mat', petLog: [], unlocked: false, busy: false };
+const lastSeen = +LS('cooper_last') || 0;
+S.miss = lastSeen ? Math.min(1, (Date.now() - lastSeen) / 36e5 / 12) : 0;
+const hunger = () => { const f = +LS('cooper_fed') || 0; return f ? Math.min(1, (Date.now() - f) / 36e5 / 8) : .6; };
+const full = () => Date.now() - (+LS('cooper_fed') || 0) < 10 * 60e3;
+setInterval(() => LS('cooper_last', Date.now()), 15000); LS('cooper_last', Date.now());
+function energy() { const h = new Date().getHours() + new Date().getMinutes() / 60; return h < 7 ? .25 : h < 11 ? .8 : h < 14 ? .6 : h < 16 ? .45 : h < 20 ? .7 : h < 22 ? .5 : .3; }
+$('stage').style.backgroundImage = `url(img/base_${S.bed}.jpg)`;
 
-/* ---------- 有節制的隨機 ---------- */
-function weighted(table) {
-  const sum = table.reduce((a, [, w]) => a + w, 0); let r = Math.random() * sum;
-  for (const [k, w] of table) { if ((r -= w) <= 0) return k; } return table[0][0];
-}
-function recentCount(name, n = 4) { return history.slice(-n).filter(x => x === name).length; }
-function nextIdle() {
-  S.energy = energyNow();
-  const tired = 1 - S.energy;
+/* ================= 有節制的隨機 ================= */
+function weighted(t) { const sum = t.reduce((a, [, w]) => a + w, 0); let r = Math.random() * sum; for (const [k, w] of t) if ((r -= w) <= 0) return k; return t[0][0]; }
+const recent = (n, k = 4) => history.slice(-k).filter(x => x === n).length;
+function idlePick() {
+  const e = energy(), tired = 1 - e, has = BEDS[S.bed].idle, hu = hunger(), fu = full();
   const t = [
-    ['breathe', 6],
-    ['ear', recentCount('ear') ? .4 : 2],
-    ['yawn', recentCount('yawn', 6) ? 0 : 1 + tired * 2.5],
-    ['lookup', recentCount('lookup', 5) ? .2 : .6 + S.energy + S.miss * 2],
-    ['belly', recentCount('belly', 8) ? 0 : .15 + S.miss * .8],
-    ['sneeze', recentCount('sneeze', 15) ? 0 : .35]
-  ];
-  return weighted(t);
+    ['breathe', 6 + (fu ? 3 : 0)],
+    ['ear', recent(`${S.bed}_ear`) ? .4 : 2],
+    ['yawn', recent(`${S.bed}_yawn`, 6) ? 0 : 1 + tired * 2.5 + (fu ? 1.5 : 0)],
+    ['lookup', recent(`${S.bed}_lookup`, 5) ? .2 : .6 + e + S.miss * 2 + hu * 1.5],   // 餓了會一直看你
+    ['belly', recent(`${S.bed}_belly`, 8) ? 0 : .15 + S.miss * .8],
+    ['sneeze', recent(`${S.bed}_sneeze`, 15) ? 0 : .35],
+    ['sit', recent(`${S.bed}_sit`, 10) ? 0 : .25 + S.miss * .6],                         // 偶爾自己坐起來看你（胸口白毛）
+  ].filter(([k]) => has.includes(k));
+  return `${S.bed}_${weighted(t)}`;
 }
 
-/* ---------- 播放：兩個 video 交替，上一段最後一格就是下一段第一格 ---------- */
-function load(v, name) { v.src = `clips/${name}.mp4`; v.load(); }
-let switching = false;
-function playOn(name) {
-  if (switching) { queued = name; return; }
-  switching = true;
-  const next = vids[cur < 0 ? 0 : 1 - cur], prev = vids[cur] || null;
-  if (!next.src.endsWith(`/${name}.mp4`)) load(next, name);
-  next.currentTime = 0;
-  const go = () => {
-    next.classList.add('on'); if (prev) { prev.classList.remove('on'); prev.pause(); }
-    cur = vids.indexOf(next); switching = false;
-    playing = name; history.push(name); if (history.length > 40) history.shift();
-    onStart(name); dbg();
-    // 預先載入下一段可能的待機動作，讓切換無縫
-    const other = vids[1 - cur]; const guess = nextIdle(); other.dataset.guess = guess; load(other, guess);
-  };
-  next.play().then(go).catch(() => { next.muted = true; next.play().then(go).catch(() => { switching = false; setTimeout(() => playOn('breathe'), 500); }); });
+/* ================= 播放：兩個 video 交替 ================= */
+function load(v, name) { if (v.dataset.name !== name) { v.dataset.name = name; v.src = `clips/${name}.mp4`; v.load(); } }
+function ready(v) {
+  return new Promise((ok, bad) => {
+    if (v.readyState >= 2) return ok();
+    const done = () => { clean(); ok(); }, fail = () => { clean(); bad(new Error('load ' + v.dataset.name)); };
+    const to = setTimeout(fail, 8000);
+    const EV = ['loadeddata', 'canplay', 'seeked'];   // 倒帶回第一格只會觸發 seeked
+    const clean = () => { clearTimeout(to); EV.forEach(e => v.removeEventListener(e, done)); v.removeEventListener('error', fail); };
+    EV.forEach(e => v.addEventListener(e, done)); v.addEventListener('error', fail);
+  });
 }
-vids.forEach(v => v.addEventListener('ended', () => {
-  if (v !== vids[cur]) return;
-  let n = queued; queued = null;
-  if (!n) {
-    // 偶爾停一下不動（真的狗也會靜止），停頓長短不固定
-    if (Math.random() < .18 && playing !== 'breathe') { setTimeout(() => { if (!queued) playOn(vids[1 - cur].dataset.guess || nextIdle()); else { const q = queued; queued = null; playOn(q); } }, 400 + Math.random() * 1600); return; }
-    n = vids[1 - cur].dataset.guess || nextIdle();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function play(name, fade = 0) {
+  const v = vids[front < 0 ? 0 : 1 - front], old = vids[front] || null;
+  load(v, name); if (v.currentTime > 0) v.currentTime = 0;
+  await ready(v);
+  v.style.zIndex = 2; if (old) old.style.zIndex = 1;
+  if (fade) { v.style.transition = `opacity ${fade}ms ease`; v.style.opacity = 1; await sleep(fade); }
+  else { v.style.transition = 'none'; v.style.opacity = 1; }
+  try { await v.play(); } catch (e) { v.muted = true; await v.play().catch(() => {}); }
+  if (old) { old.pause(); old.style.transition = 'none'; old.style.opacity = 0; }
+  front = vids.indexOf(v); playing = name; history.push(name); if (history.length > 40) history.shift();
+  onStart(name);
+  planned = script[0]?.clip || idlePick(); load(vids[1 - front], planned);   // 預先載入下一段
+  dbg();
+  return new Promise(res => {
+    const end = () => { v.removeEventListener('ended', end); interrupt = null; res(); };
+    v.addEventListener('ended', end); interrupt = end;
+  });
+}
+
+async function life() {
+  await play(S.miss > .4 || hunger() > .8 ? `${S.bed}_lookup` : `${S.bed}_breathe`);   // 太久沒來或餓了：一打開就抬頭看你
+  for (;;) {
+    let step;
+    if (script.length) step = script.shift();
+    else if (reactQ) { step = { clip: reactQ }; reactQ = null; }
+    else {
+      if (Math.random() < .15 && !CALM.has(playing?.split('_')[1])) await sleep(400 + Math.random() * 1600);  // 偶爾停一下
+      step = { clip: reactQ || planned || idlePick() }; reactQ = null;
+    }
+    if (step.bed) { S.bed = step.bed; LS('cooper_bed', S.bed); }
+    try { await play(step.clip, step.fade || 0); }
+    catch (e) { console.warn(e); script = []; setBusy(false); await sleep(300); planned = `${S.bed}_breathe`; }
+    if (step.last) { setBusy(false); step.last(); }
   }
-  playOn(n);
-}));
+}
 
-/* ---------- 聲音、震動、愛心 ---------- */
+/* ================= 聲音、震動、愛心 ================= */
 const snd = Object.fromEntries([...WHINES, ...SQUEAKS].map(n => { const a = new Audio(`sounds/${n}.mp3`); a.preload = 'auto'; return [n, a]; }));
-let lastSound = 0;
+let lastSound = 0, byUser = false;
 function voice(list, delay = 0, vol = 1) {
   if (!S.unlocked || Date.now() - lastSound < 1500) return; lastSound = Date.now();
   setTimeout(() => { const a = snd[list[Math.floor(Math.random() * list.length)]]; a.volume = vol; a.currentTime = 0; a.play().catch(() => {}); }, delay);
 }
 function onStart(name) {
-  if (name === 'lookup' && (queuedBy === 'user' || Math.random() < .35)) voice(WHINES, 900);
-  if (name === 'belly') voice(Math.random() < .6 ? WHINES : SQUEAKS, 1200);
-  if (name === 'yawn' && Math.random() < .5) voice(SQUEAKS, 1500, .6);
-  queuedBy = null;
+  const act = name.split('_')[1];
+  if (act === 'lookup' && (byUser || hunger() > .7 || Math.random() < .35)) voice(WHINES, 900);
+  if (act === 'sit') voice(WHINES, 1300);
+  if (act === 'belly') voice(Math.random() < .6 ? WHINES : SQUEAKS, 1200);
+  if (act === 'yawn' && Math.random() < .5) voice(SQUEAKS, 1500, .6);
+  if (name.startsWith('eat_')) voice(SQUEAKS, 500, .8);
+  if (act === 'enter' && full()) voice(SQUEAKS, 2600, .7);
+  byUser = false;
 }
-let queuedBy = null;
 function haptic() { try { navigator.vibrate && navigator.vibrate(15); } catch (e) {} try { $('hap').click(); } catch (e) {} }
 function heart(x, y) { const h = $('heart'); h.style.left = x + 'px'; h.style.top = y + 'px'; h.classList.remove('pop'); void h.offsetWidth; h.classList.add('pop'); }
 function unlock() {
@@ -149,44 +191,80 @@ function unlock() {
   Object.values(snd).forEach(a => { a.muted = true; a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); });
 }
 
-/* ---------- 你對牠做的事 → 依狀態決定反應 ---------- */
+/* ================= 你對牠做的事 ================= */
 function react(source) {
+  if (S.busy) return;
   const now = Date.now();
   S.petLog = S.petLog.filter(t => now - t < 40000); S.petLog.push(now);
-  const many = S.petLog.length;
+  const many = S.petLog.length, has = BEDS[S.bed].idle;
   let r;
-  if (source === 'call') r = 'lookup';
-  else if (many > 7) r = weighted([['breathe', 3], ['yawn', 1], ['ear', 1]]);           // 摸太多：懶得理你
-  else if (many > 3) r = weighted([['belly', 3], ['lookup', 1]]);                       // 摸舒服了：翻肚
-  else r = weighted([['lookup', 3 + S.miss * 3], ['belly', 1 + S.miss], ['ear', 1]]);
+  if (source === 'call') r = recent(`${S.bed}_sit`, 2) ? 'lookup' : weighted([['sit', 3], ['lookup', 1]]);  // 叫牠：多半坐起來看你
+  else if (many > 7) r = weighted([['breathe', 3], ['yawn', 1], ['ear', has.includes('ear') ? 1 : 0]]);  // 摸太多：懶得理你
+  else if (many > 3) r = weighted([['belly', 3], ['lookup', 1]]);                                       // 舒服了：翻肚
+  else r = weighted([['lookup', 3 + S.miss * 3], ['belly', 1 + S.miss], ['ear', has.includes('ear') ? 1 : 0]]);
   S.miss = Math.max(0, S.miss - .3);
-  if (r === playing || queued === r) return;
-  queuedBy = 'user';
-  // 正在做很小的動作：馬上回應；正在做大動作：做完再回應（聲音先出來）
-  if (CLIPS[playing]?.calm && !switching) { queued = null; playOn(r); }
-  else { queued = r; if (r === 'lookup' || r === 'belly') voice(WHINES, 200); }
+  const clip = `${S.bed}_${r}`;
+  if (clip === playing || reactQ === clip) return;
+  reactQ = clip; byUser = true;
+  if (CALM.has(playing?.split('_')[1]) && interrupt) interrupt();      // 正在做小動作：馬上回應
+  else if (r === 'lookup' || r === 'belly' || r === 'sit') voice(WHINES, 200);         // 大動作做完再回應，聲音先出來
+}
+function setBusy(b) { S.busy = b; ['bCall','bPet','bFeed','bBed'].forEach(id => $(id).setAttribute('aria-disabled', b)); }
+
+function feed(food) {
+  const b = S.bed; setBusy(true); reactQ = null;
+  script = [
+    { clip: `${b}_leave` },
+    { clip: `eat_${food}`, fade: 700 },
+    { clip: `${b}_enter`, fade: 700, last: () => { LS('cooper_fed', Date.now()); } },
+  ];
+  if (CALM.has(playing?.split('_')[1]) && interrupt) interrupt();
+}
+function changeBed(nb) {
+  if (nb === S.bed) return;
+  const b = S.bed; setBusy(true); reactQ = null;
+  script = [ { clip: `${b}_leave` }, { clip: `${nb}_enter`, fade: 900, bed: nb, last: () => {} } ];
+  if (CALM.has(playing?.split('_')[1]) && interrupt) interrupt();
 }
 
-const stage = $('stage'); let lastStroke = 0, strokeDist = 0, lx = 0, ly = 0;
-stage.addEventListener('pointerdown', e => { unlock(); haptic(); heart(e.clientX, e.clientY); lx = e.clientX; ly = e.clientY; strokeDist = 0; react('tap'); });
+/* ================= 選單 ================= */
+function openSheet(title, items, pick) {
+  $('sheetTitle').textContent = title;
+  $('cards').replaceChildren(...items.map(({ id, label, img, cur }) => {
+    const b = document.createElement('button'); b.className = 'card' + (cur ? ' cur' : '');
+    b.innerHTML = `<img src="${img}" alt="">${label}`;
+    b.onclick = () => { closeSheet(); haptic(); pick(id); };
+    return b;
+  }));
+  $('sheet').classList.add('open'); $('sheet').setAttribute('aria-hidden', 'false');
+  setTimeout(() => $('cards').firstChild?.focus({ preventScroll: true }), 50);
+}
+function closeSheet() { $('sheet').classList.remove('open'); $('sheet').setAttribute('aria-hidden', 'true'); }
+$('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+
+const stage = $('stage'); let lastStroke = 0, dist = 0, lx = 0, ly = 0;
+stage.addEventListener('pointerdown', e => { unlock(); haptic(); heart(e.clientX, e.clientY); lx = e.clientX; ly = e.clientY; dist = 0; react('tap'); });
 stage.addEventListener('pointermove', e => {
   if (!(e.buttons || e.pointerType === 'touch')) return;
-  strokeDist += Math.hypot(e.clientX - lx, e.clientY - ly); lx = e.clientX; ly = e.clientY;
+  dist += Math.hypot(e.clientX - lx, e.clientY - ly); lx = e.clientX; ly = e.clientY;
   const n = Date.now(); if (n - lastStroke > 380) { lastStroke = n; haptic(); heart(e.clientX, e.clientY); }
-  if (strokeDist > 260) { strokeDist = 0; S.petLog.push(n, n); react('stroke'); }
+  if (dist > 260) { dist = 0; S.petLog.push(n, n); react('stroke'); }
 });
-$('bPet').onclick = () => { unlock(); haptic(); heart(innerWidth / 2, innerHeight * .62); react('tap'); };
-$('bCall').onclick = () => { unlock(); haptic(); react('call'); };
-['bPet', 'bCall'].forEach(id => $(id).addEventListener('pointerdown', e => e.stopPropagation()));
+const guard = fn => () => { unlock(); if (S.busy) return; haptic(); fn(); };
+$('bPet').onclick = guard(() => { heart(innerWidth / 2, innerHeight * .62); react('tap'); });
+$('bCall').onclick = guard(() => react('call'));
+$('bFeed').onclick = guard(() => openSheet('要給 Cooper 吃什麼？', Object.entries(FOODS).map(([id, label]) => ({ id, label, img: `img/food_${id}.jpg` })), feed));
+$('bBed').onclick = guard(() => openSheet('換一個窩', Object.entries(BEDS).map(([id, { name }]) => ({ id, label: name, img: `img/bed_${id}.jpg`, cur: id === S.bed })), changeBed));
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('pointerdown', e => e.stopPropagation()));
 
-/* ---------- 時鐘、除錯（網址加 #debug 才看得到） ---------- */
-const tick = () => $('clock').textContent = new Date().toLocaleTimeString('zh-TW', {hour: 'numeric', minute: '2-digit'});
+/* ================= 時鐘、除錯（網址加 #debug） ================= */
+const tick = () => $('clock').textContent = new Date().toLocaleTimeString('zh-TW', { hour: 'numeric', minute: '2-digit' });
 tick(); setInterval(tick, 20000);
-function dbg() { if (location.hash !== '#debug') return; const d = $('debug'); d.style.display = 'block'; d.textContent = `在做：${playing}\n下一段：${vids[1 - cur]?.dataset.guess}\n精神 ${S.energy.toFixed(2)}  想你 ${S.miss.toFixed(2)}\n最近：${history.slice(-6).join(' ')}`; }
+function dbg() { if (location.hash !== '#debug') return; const d = $('debug'); d.style.display = 'block'; d.textContent = `在做：${playing}\n下一段：${script[0]?.clip || planned}\n窩：${S.bed}  精神 ${energy().toFixed(2)}\n想你 ${S.miss.toFixed(2)}  餓 ${hunger().toFixed(2)}\n最近：${history.slice(-5).join(' ')}`; }
 setTimeout(() => $('hint').classList.add('gone'), 7000);
 
-/* ---------- 開場：太久沒來，牠會先抬頭看你 ---------- */
-playOn(S.miss > .4 ? 'lookup' : 'breathe');
+life();
 }
 </script>
 </body>

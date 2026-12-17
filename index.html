@@ -63,6 +63,7 @@ nav svg{width:22px;height:22px;stroke:var(--gold);fill:none;stroke-width:1.8;str
 #away.show{opacity:1;pointer-events:auto}
 #away h2{margin:0;font:800 30px Nunito,"Noto Sans TC",sans-serif}
 #away p{margin:0;opacity:.85}
+#bAR{color:var(--gold);font-size:14px;margin-top:4px;text-underline-offset:3px}
 #away button{appearance:none;border:1px solid var(--line);background:var(--glass);color:var(--ink);border-radius:999px;min-height:48px;padding:0 24px;font:500 15px "Noto Sans TC",sans-serif;cursor:pointer;margin-top:8px}
 #debug{position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 132px);font:12px/1.4 ui-monospace,monospace;background:rgba(0,0,0,.55);padding:6px 8px;border-radius:8px;display:none;white-space:pre;z-index:12}
 /* 養成數值 */
@@ -109,7 +110,7 @@ nav svg{width:22px;height:22px;stroke:var(--gold);fill:none;stroke-width:1.8;str
   <span class="chip" id="s_energy"><span class="row">精神<b>–</b></span><span class="meter"><i></i></span></span>
 </button>
 <div id="heard" aria-live="polite"></div>
-<div id="away" aria-live="polite"><h2>出門散步囉</h2><p id="awayTime">Cooper 跟你出去了</p><button id="bHome">帶牠回家</button></div>
+<div id="away" aria-live="polite"><h2>出門散步囉</h2><p id="awayTime">Cooper 跟你出去了</p><button id="bHome">帶牠回家</button><a id="bAR" href="ar.html">用相機看牠（AR 測試）</a></div>
 <div id="hint">點點牠，或用手指慢慢摸牠</div>
 <svg id="heart" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 5 6.6 5c2.1 0 3.6 1.2 5.4 3.1C13.8 6.2 15.3 5 17.4 5 21 5 23 8.6 21.6 11.8 19.5 16.4 12 21 12 21z" fill="#f2b8a0"/></svg>
 <nav>

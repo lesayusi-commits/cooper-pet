@@ -40,11 +40,11 @@ nav svg{width:22px;height:22px;stroke:var(--gold);fill:none;stroke-width:1.8;str
 #heart.pop{animation:pop .9s ease-out}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}25%{opacity:.9}100%{opacity:0;transform:translate(-50%,-150%) scale(1.1)}}
 /* 選單 */
-#sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;background:rgba(10,6,3,0);pointer-events:none;transition:background .3s}
-#sheet.open{background:rgba(10,6,3,.45);pointer-events:auto}
-#sheet .panel{width:100%;background:rgba(36,24,15,.88);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:1px solid var(--line);border-radius:24px 24px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);transform:translateY(100%);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
-#sheet.open .panel{transform:none}
-#sheet h2{margin:0 4px 12px;font:500 17px "Noto Sans TC",sans-serif}
+#sheet,#info{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;background:rgba(10,6,3,0);pointer-events:none;transition:background .3s}
+#sheet.open,#info.open{background:rgba(10,6,3,.45);pointer-events:auto}
+#sheet .panel,#info .panel{width:100%;background:rgba(36,24,15,.88);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:1px solid var(--line);border-radius:24px 24px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);transform:translateY(100%);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+#sheet.open .panel,#info.open .panel{transform:none}
+#sheet h2,#info h2{margin:0 4px 12px;font:500 17px "Noto Sans TC",sans-serif}
 #cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:10px}
 .card{appearance:none;border:1px solid var(--line);background:rgba(255,240,220,.06);border-radius:16px;padding:0 0 8px;color:var(--ink);font:500 13px "Noto Sans TC",sans-serif;cursor:pointer;overflow:hidden;text-align:center}
 .card img{display:block;width:100%;aspect-ratio:1;object-fit:cover;margin-bottom:6px}
@@ -57,15 +57,42 @@ nav svg{width:22px;height:22px;stroke:var(--gold);fill:none;stroke-width:1.8;str
 #bMic.on svg{animation:pulse 1.4s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.35}}
 .hr{display:flex;align-items:center}
-#heard{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 72px);transform:translateX(-50%);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);padding:6px 14px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .4s;pointer-events:none;z-index:10;white-space:nowrap}
+#heard{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 130px);transform:translateX(-50%);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);padding:6px 14px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .4s;pointer-events:none;z-index:10;white-space:nowrap}
 #heard.show{opacity:1}
 #away{position:fixed;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(20,13,7,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .6s}
 #away.show{opacity:1;pointer-events:auto}
 #away h2{margin:0;font:800 30px Nunito,"Noto Sans TC",sans-serif}
 #away p{margin:0;opacity:.85}
 #away button{appearance:none;border:1px solid var(--line);background:var(--glass);color:var(--ink);border-radius:999px;min-height:48px;padding:0 24px;font:500 15px "Noto Sans TC",sans-serif;cursor:pointer;margin-top:8px}
-#debug{position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 70px);font:12px/1.4 ui-monospace,monospace;background:rgba(0,0,0,.55);padding:6px 8px;border-radius:8px;display:none;white-space:pre;z-index:12}
-@media (prefers-reduced-motion:reduce){#heart.pop{animation:none}#sheet .panel{transition:none}}
+#debug{position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 132px);font:12px/1.4 ui-monospace,monospace;background:rgba(0,0,0,.55);padding:6px 8px;border-radius:8px;display:none;white-space:pre;z-index:12}
+/* 養成數值 */
+#stats{position:fixed;left:14px;right:14px;top:calc(env(safe-area-inset-top) + 66px);z-index:10;display:flex;gap:8px;appearance:none;border:0;background:none;padding:0;margin:0;cursor:pointer;color:var(--ink);font:inherit;text-align:left}
+.chip{flex:1;background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:14px;padding:6px 10px 8px;display:flex;flex-direction:column;gap:5px}
+.chip .row{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;opacity:.95}
+.chip b{font:800 18px/1 Nunito,sans-serif;font-variant-numeric:tabular-nums}
+.meter{display:block;height:4px;border-radius:2px;background:rgba(255,240,220,.15);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--gold);border-radius:2px;transition:width .8s}
+.chip.low{border-color:rgba(246,164,135,.55)}
+.chip.low .meter i{background:#f08a6a}
+.chip.low b{color:#f6a487}
+.float{position:fixed;z-index:12;pointer-events:none;font:800 15px Nunito,"Noto Sans TC",sans-serif;color:var(--gold);text-shadow:0 1px 4px rgba(0,0,0,.7);white-space:nowrap;animation:floatup 1.5s ease-out forwards}
+@keyframes floatup{0%{opacity:0;transform:translate(-50%,8px)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,-28px)}}
+#info .panel{max-height:82vh;overflow-y:auto}
+#info .mood{margin:0 4px 14px;opacity:.9}
+.big{display:grid;grid-template-columns:3.2em 1fr 2.4em;align-items:center;gap:10px;margin:0 4px 10px;font-size:14px}
+.big .meter{height:8px;border-radius:4px}
+.big b{font:800 18px Nunito,sans-serif;text-align:right;font-variant-numeric:tabular-nums}
+.together{display:flex;gap:10px;margin:16px 0 6px}
+.together div{flex:1;background:rgba(255,240,220,.06);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.together small{display:block;font-size:12px;opacity:.75}
+.together b{font:800 24px Nunito,"Noto Sans TC",sans-serif}
+.together .meter{margin-top:6px}
+#info h3{margin:18px 4px 8px;font:500 15px "Noto Sans TC",sans-serif;opacity:.85}
+#diary{list-style:none;margin:0;padding:0 4px;display:flex;flex-direction:column;gap:8px}
+#diary li{font-size:14px;line-height:1.55;border-left:2px solid var(--gold);padding:2px 0 2px 10px}
+#diary li span{display:block;font-size:12px;opacity:.7}
+#info .close{appearance:none;display:block;width:100%;margin-top:16px;border:1px solid var(--line);background:rgba(255,240,220,.06);color:var(--ink);border-radius:999px;min-height:46px;font:500 15px "Noto Sans TC",sans-serif;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.float{animation-duration:.01s}#heart.pop{animation:none}#sheet .panel{transition:none}}
 </style>
 </head>
 <body>
@@ -76,6 +103,11 @@ nav svg{width:22px;height:22px;stroke:var(--gold);fill:none;stroke-width:1.8;str
   <div class="top"></div><div class="bot"></div>
 </div>
 <header><h1>Cooper</h1><span class="hr"><span id="clock"></span><button id="bMic" aria-pressed="false" title="開了之後可以直接喊「散步」或叫牠的名字"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span>喊牠</span></button></span></header>
+<button id="stats" aria-label="Cooper 的狀態，點開看日記">
+  <span class="chip" id="s_food"><span class="row">肚子<b>–</b></span><span class="meter"><i></i></span></span>
+  <span class="chip" id="s_joy"><span class="row">開心<b>–</b></span><span class="meter"><i></i></span></span>
+  <span class="chip" id="s_energy"><span class="row">精神<b>–</b></span><span class="meter"><i></i></span></span>
+</button>
 <div id="heard" aria-live="polite"></div>
 <div id="away" aria-live="polite"><h2>出門散步囉</h2><p id="awayTime">Cooper 跟你出去了</p><button id="bHome">帶牠回家</button></div>
 <div id="hint">點點牠，或用手指慢慢摸牠</div>
@@ -88,6 +120,13 @@ nav svg{width:22px;height:22px;stroke:var(--gold);fill:none;stroke-width:1.8;str
   <button id="bBed"><svg viewBox="0 0 24 24"><path d="M3 18v-5a3 3 0 013-3h12a3 3 0 013 3v5M3 18h18M3 18v2m18-2v2M7 10V8a2 2 0 012-2h6a2 2 0 012 2v2"/></svg>換窩</button>
 </nav>
 <div id="sheet" aria-hidden="true"><div class="panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><h2 id="sheetTitle"></h2><div id="cards"></div></div></div>
+<div id="info" aria-hidden="true"><div class="panel" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+  <h2 id="infoTitle">Cooper 現在</h2><p class="mood" id="moodLine"></p>
+  <div id="bigStats"></div>
+  <div class="together"><div><small>跟 Cooper 在一起</small><b id="days"></b></div><div><small>親密度</small><b id="lv"></b><span class="meter"><i id="lvBar"></i></span></div></div>
+  <h3>Cooper 日記</h3><ol id="diary"></ol>
+  <button class="close" id="infoClose">關起來</button>
+</div></div>
 <div id="debug"></div>
 <label id="hap"><input type="checkbox" switch></label>
 
@@ -119,8 +158,40 @@ const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k)
 const S = { bed: BEDS[LS('cooper_bed')] ? LS('cooper_bed') : 'mat', petLog: [], unlocked: false, busy: false };
 const lastSeen = +LS('cooper_last') || 0;
 S.miss = lastSeen ? Math.min(1, (Date.now() - lastSeen) / 36e5 / 12) : 0;
-const hunger = () => { const f = +LS('cooper_fed') || 0; return f ? Math.min(1, (Date.now() - f) / 36e5 / 8) : .6; };
-const full = () => Date.now() - (+LS('cooper_fed') || 0) < 10 * 60e3;
+/* ================= 養成數值（看得到）：肚子、開心、精神 =================
+   肚子 8 小時從 100 掉到 0、開心 6 小時掉到 0，晚上睡覺時掉一半速度；關掉 App 再回來照時間補算。
+   數值低只會讓牠一直看著你討（抬頭、歪頭、嗚嗚叫），不生病、不跑掉、不會無精打采。 */
+const clamp = v => Math.max(0, Math.min(100, v));
+const dayKey = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const readJSON = k => { try { return JSON.parse(LS(k)) || null; } catch (e) { return null; } };
+const ST = readJSON('cooper_stats') || (() => {   // 第一次：從舊版的「上次餵食時間」推肚子
+  const f = +LS('cooper_fed') || 0;
+  return { food: f ? clamp(100 - (Date.now() - f) / 36e5 * 12.5) : 60, joy: 60, tired: 0, xp: 0, walkAt: 0, at: Date.now() };
+})();
+if (!LS('cooper_since')) LS('cooper_since', Date.now());
+const diary = readJSON('cooper_diary') || {};
+const nightAt = t => { const d = new Date(t), h = d.getHours() + d.getMinutes() / 60; return h >= 21.5 || h < 6; };
+function decay(now = Date.now()) {
+  let t = Math.max(ST.at || now, now - 7 * 864e5);
+  while (t < now) {
+    const dt = Math.min(6e5, now - t), h = dt / 36e5, k = nightAt(t) ? .5 : 1;
+    ST.food = clamp(ST.food - 12.5 * h * k); ST.joy = clamp(ST.joy - 16.7 * h * k); ST.tired = Math.max(0, ST.tired - 7.5 * h);
+    t += dt;
+  }
+  ST.at = now;
+}
+const saveST = () => LS('cooper_stats', JSON.stringify(ST));
+decay(); saveST();
+S.miss = Math.max(S.miss, Math.min(1, (50 - ST.joy) / 50));   // 開心很低＝很想你
+const hunger = () => 1 - ST.food / 100;
+const full = () => ST.food >= 90;
+const energyN = () => clamp(energy() / .8 * 100 - ST.tired);
+function log(k, sub) {
+  const d = diary[dayKey()] ||= {};
+  if (sub) { d[k] ||= {}; d[k][sub] = (d[k][sub] || 0) + 1; } else d[k] = (d[k] || 0) + 1;
+  const keys = Object.keys(diary).sort(); while (keys.length > 60) delete diary[keys.shift()];
+  LS('cooper_diary', JSON.stringify(diary));
+}
 setInterval(() => LS('cooper_last', Date.now()), 15000); LS('cooper_last', Date.now());
 const hourNow = () => { const m = location.hash.match(/t=([\d.]+)/); if (m) return +m[1]; const d = new Date(); return d.getHours() + d.getMinutes() / 60; };   // #t=21 可以測試晚上
 const night = () => { const h = hourNow(); return h >= 21.5 || h < 6; };
@@ -158,8 +229,8 @@ function idlePick() {
   const e = energy(), tired = 1 - e, has = BEDS[S.bed].idle, hu = hunger(), fu = full();
   if (upNow()) return `${b}_${weighted([   // 抬頭看你：大部分時間在這裡
     ['alert', 6],
-    ['tilt', recent(`${b}_tilt`, 4) ? .3 : 1.6 + hu],
-    ['toy', recent(`${b}_toy`, 8) ? 0 : .7 + e * .8],
+    ['tilt', recent(`${b}_tilt`, 4) ? .3 : 1.6 + hu * 1.5 + (1 - ST.joy / 100)],   // 餓了、想你：一直歪頭看你
+    ['toy', recent(`${b}_toy`, 8) ? 0 : (.7 + e * .8) * (.3 + ST.joy / 100) * (ST.food < 30 ? .3 : 1)],
     ['belly', recent(`${b}_belly`, 8) ? 0 : .3 + S.miss * .8],
     ['down', playing.endsWith('_up') ? 0 : recent(`${b}_down`, 6) ? .3 : 1 + tired * 1.5],   // 剛抬頭不會馬上又趴下   // 偶爾趴下做一件事（打哈欠、抓癢…）
   ])}`;
@@ -237,6 +308,7 @@ async function life() {
     if (step.bed) { S.bed = step.bed; LS('cooper_bed', S.bed); warmBed(S.bed); }
     try { await play(step.clip, step.fade || (isN(step.clip) !== isN(playing) ? 2000 : 0)); }
     catch (e) { console.warn(e); script = []; setBusy(false); await sleep(300); planned = `${S.bed}_breathe`; }
+    if (step.then) step.then();
     if (step.last) { setBusy(false); step.last(); }
   }
 }
@@ -254,6 +326,7 @@ function onStart(name) {
   if (act === 'pet') voice(WHINES, 1200);
   if (act === 'nwake') voice(WHINES, 1800, .35);   // 睡迷糊：小小聲
   if (act === 'lookup' && (byUser || hunger() > .7 || Math.random() < .35)) voice(WHINES, 900);
+  if (['belly', 'toy', 'talk', 'scratch'].includes(act)) log(act);
   if (act === 'sit') voice(WHINES, 1300);
   if ((act === 'tilt' || act === 'up') && (byUser || hunger() > .7 || Math.random() < .2)) voice(WHINES, 700);
   if (act === 'toy' && Math.random() < .5) voice(SQUEAKS, 2600, .8);
@@ -283,7 +356,7 @@ function react(source) {
     if (interrupt && CALM.has(playing?.split('_')[1])) interrupt();
     return;
   }
-  wake();
+  wake(); care(source);
   const now = Date.now();
   S.petLog = S.petLog.filter(t => now - t < 40000); S.petLog.push(now);
   const many = S.petLog.length, has = BEDS[S.bed].idle;
@@ -307,20 +380,28 @@ function react(source) {
 }
 function setBusy(b) { S.busy = b; ['bCall','bPet','bFeed','bBed','bWalk'].forEach(id => $(id).setAttribute('aria-disabled', b)); }
 
+const FOOD_GAIN = { kibble: 30, chicken: 40, carrot: 15, milk: 20 };
 function feed(food) {
+  decay();
+  if (full()) { say('Cooper 現在很飽，不想吃'); react('call'); return; }   // 吃飽了：只歪頭看你
   const b = S.bed; setBusy(true); reactQ = null;
   script = [
     ...(upNow() ? [{ clip: `${b}_down`, fade: 300 }] : []),
     { clip: `${b}_leave` },
-    { clip: `eat_${food}`, fade: 700 },
+    { clip: `eat_${food}`, fade: 700, then: () => { gain('food', FOOD_GAIN[food], 3); log('eat', food); } },
     { clip: `${b}_enter`, fade: 700, last: () => { LS('cooper_fed', Date.now()); } },
   ];
   if (CALM.has(playing?.split('_')[1]) && interrupt) interrupt();
 }
 function walk() {
   if (S.busy) return;
+  const left = Math.ceil((ST.walkAt + 60 * 60e3 - Date.now()) / 60e3);
+  if (left > 0) { say(`剛散完步，Cooper 想休息一下（再 ${left} 分鐘）`); return; }
   const b = S.bed; setBusy(true); reactQ = null;
-  script = [ ...(upNow() ? [{ clip: `${b}_down`, fade: 300 }] : []), { clip: `${b}_walk` }, { away: true }, { clip: `${b}_enter`, fade: 900, last: () => LS('cooper_walked', Date.now()) } ];
+  script = [ ...(upNow() ? [{ clip: `${b}_down`, fade: 300 }] : []), { clip: `${b}_walk` }, { away: true }, { clip: `${b}_enter`, fade: 900, last: () => {
+    LS('cooper_walked', Date.now()); ST.walkAt = Date.now(); log('walk');
+    gain('joy', 25, 5); setTimeout(() => gain('energy', -15), 700);
+  } } ];
   if (interrupt) interrupt();   // 聽到散步：不管在做什麼都馬上跳起來
 }
 let homeNow = null;
@@ -410,10 +491,94 @@ $('bMic').onclick = () => {
   try { startRec(); setMic(true, '說「散步」或叫牠的名字'); } catch (e) { setMic(false, '這台手機不能用語音'); }
 };
 
+/* ================= 養成：畫面、回饋、日記 ================= */
+const STAT_NAME = { food: '肚子', joy: '開心', energy: '精神' };
+const val = k => k === 'energy' ? energyN() : ST[k];
+function say(text) { const h = $('heard'); h.textContent = text; h.classList.add('show'); clearTimeout(heard.t); heard.t = setTimeout(() => h.classList.remove('show'), 2600); }
+function floatUp(k, v) {
+  const r = $(`s_${k}`).getBoundingClientRect(), f = document.createElement('span');
+  const n = v > 0 ? Math.max(1, Math.round(v)) : Math.min(-1, Math.round(v));
+  f.className = 'float'; f.textContent = `${STAT_NAME[k]} ${n > 0 ? '+' : ''}${n}`;
+  f.style.left = r.left + r.width / 2 + 'px'; f.style.top = r.bottom + 6 + 'px';
+  document.body.append(f); setTimeout(() => f.remove(), 1600);
+}
+function gain(k, v, xp = 0) {
+  decay();
+  if (k === 'energy') ST.tired = Math.max(0, ST.tired - v); else ST[k] = clamp(ST[k] + v);
+  ST.xp = (ST.xp || 0) + xp; saveST(); render(); floatUp(k, v);
+}
+const petTimes = [];
+function care(source) {   // 摸、叫：開心加一點，10 分鐘內一直摸會越加越少
+  const now = Date.now(); while (petTimes.length && now - petTimes[0] > 10 * 60e3) petTimes.shift();
+  const call = source === 'call', d = diary[dayKey()] || {};
+  const v = Math.max(.5, (call ? 3 : 5) * .8 ** petTimes.length); petTimes.push(now);
+  log(call ? 'call' : 'pet');
+  gain('joy', v, (d.pet || 0) + (d.call || 0) < 20 ? 1 : 0);   // 親密度：一天摸／叫最多算 20 次
+}
+function moodLine() {
+  if (asleep()) return 'Cooper 睡著了，呼…';
+  if (ST.food < 30) return 'Cooper 餓了，一直看著你';
+  if (ST.joy < 30) return 'Cooper 很想你，一直在等你理牠';
+  if (energyN() < 35) return 'Cooper 有點睏了';
+  if (ST.food >= 90) return 'Cooper 吃得飽飽的';
+  if (ST.joy >= 80) return 'Cooper 心情很好，尾巴一直搖';
+  return 'Cooper 很放鬆地待在窩裡';
+}
+const level = () => { const xp = ST.xp || 0, lv = Math.floor(Math.sqrt(xp / 10)) + 1, lo = 10 * (lv - 1) ** 2, hi = 10 * lv ** 2; return { lv, pct: (xp - lo) / (hi - lo) * 100 }; };
+function render() {
+  for (const k of ['food', 'joy', 'energy']) {
+    const v = Math.round(val(k)), c = $(`s_${k}`);
+    c.querySelector('b').textContent = v; c.querySelector('i').style.width = v + '%'; c.classList.toggle('low', v < 30);
+  }
+  if ($('info').classList.contains('open')) fillInfo();
+}
+const WD = '日一二三四五六';
+function diaryLine(d) {
+  const p = [];
+  if (d.eat) p.push('吃了' + Object.entries(d.eat).map(([f, n]) => (FOODS[f] || f) + (n > 1 ? ` ×${n}` : '')).join('、'));
+  if (d.walk) p.push(`散步 ${d.walk} 次`);
+  if (d.pet) p.push(`被摸 ${d.pet} 下`);
+  if (d.call) p.push(`被叫 ${d.call} 次`);
+  if (d.belly) p.push(`翻肚 ${d.belly} 次`);
+  if (d.toy) p.push(`玩球 ${d.toy} 次`);
+  if (d.scratch) p.push(`甩耳朵 ${d.scratch} 次`);
+  if (d.talk) p.push(`跟你講話 ${d.talk} 次`);
+  return p.join('・') || '安安靜靜地過了一天';
+}
+function fillInfo() {
+  decay();
+  $('moodLine').textContent = moodLine();
+  $('bigStats').replaceChildren(...['food', 'joy', 'energy'].map(k => {
+    const v = Math.round(val(k)), r = document.createElement('div'); r.className = 'big';
+    r.innerHTML = `<span>${STAT_NAME[k]}</span><span class="meter"><i style="width:${v}%"></i></span><b>${v}</b>`; return r;
+  }));
+  const since = new Date(+LS('cooper_since')); since.setHours(0, 0, 0, 0);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  $('days').textContent = `第 ${Math.round((today - since) / 864e5) + 1} 天`;
+  const L = level(); $('lv').textContent = `Lv ${L.lv}`; $('lvBar').style.width = L.pct + '%';
+  const keys = Object.keys(diary).sort().reverse();
+  if (!keys.includes(dayKey())) keys.unshift(dayKey());
+  $('diary').replaceChildren(...keys.slice(0, 14).map(k => {
+    const [y, m, d] = k.split('-').map(Number), w = WD[new Date(y, m - 1, d).getDay()];
+    const li = document.createElement('li');
+    li.innerHTML = `<span>${k === dayKey() ? '今天' : `${m}/${d}`}（${w}）</span>`; li.append(diaryLine(diary[k] || {}));
+    return li;
+  }));
+}
+function openInfo() { fillInfo(); $('info').classList.add('open'); $('info').setAttribute('aria-hidden', 'false'); setTimeout(() => $('infoClose').focus({ preventScroll: true }), 50); }
+function closeInfo() { $('info').classList.remove('open'); $('info').setAttribute('aria-hidden', 'true'); }
+$('stats').onclick = () => { unlock(); haptic(); openInfo(); };
+$('infoClose').onclick = closeInfo;
+$('info').addEventListener('click', e => { if (e.target.id === 'info') closeInfo(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') closeInfo(); });
+$('stats').addEventListener('pointerdown', e => e.stopPropagation());
+setInterval(() => { decay(); saveST(); render(); }, 30e3);
+render();
+
 /* ================= 時鐘、除錯（網址加 #debug） ================= */
 const tick = () => $('clock').textContent = new Date().toLocaleTimeString('zh-TW', { hour: 'numeric', minute: '2-digit' });
 tick(); setInterval(tick, 20000);
-function dbg() { if (!location.hash.includes('debug')) return; const d = $('debug'); d.style.display = 'block'; d.textContent = `在做：${playing}\n下一段：${script[0]?.clip || planned}\n窩：${S.bed}  精神 ${energy().toFixed(2)}\n想你 ${S.miss.toFixed(2)}  餓 ${hunger().toFixed(2)}\n最近：${history.slice(-5).join(' ')}`; }
+function dbg() { if (!location.hash.includes('debug')) return; const d = $('debug'); d.style.display = 'block'; d.textContent = `在做：${playing}\n下一段：${script[0]?.clip || planned}\n窩：${S.bed}  精神 ${energy().toFixed(2)}\n想你 ${S.miss.toFixed(2)}  餓 ${hunger().toFixed(2)}\n肚子 ${ST.food.toFixed(0)} 開心 ${ST.joy.toFixed(0)} xp ${ST.xp}\n最近：${history.slice(-5).join(' ')}`; }
 setTimeout(() => $('hint').classList.add('gone'), 7000);
 
 life();

@@ -42,8 +42,9 @@ nav.open #bMenu svg{transform:rotate(45deg)}
 #veil{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:opacity .25s}
 #veil.on{opacity:1;pointer-events:auto}
 #shade,#lamp{position:absolute;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity 2s,background-color 2s}
+#stage video{transition:filter 2s}
 #shade{mix-blend-mode:multiply}
-#lamp{mix-blend-mode:screen;background:radial-gradient(ellipse 70% 45% at 12% 62%,rgba(255,170,90,.55),rgba(255,140,60,.18) 45%,transparent 75%)}
+#lamp{mix-blend-mode:soft-light;background:radial-gradient(ellipse 70% 45% at 12% 62%,rgba(255,170,90,.55),rgba(255,140,60,.18) 45%,transparent 75%)}
 #hint{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);padding:12px 18px;border-radius:14px;font-size:15px;white-space:nowrap;transition:opacity .6s;pointer-events:none;z-index:10}
 #hint.gone{opacity:0}
 #heart{position:fixed;width:42px;height:42px;pointer-events:none;opacity:0;transform:translate(-50%,-50%);z-index:11}
@@ -230,7 +231,10 @@ function sky() {
   const [h0, c0, o0, l0] = SKY[i - 1], [h1, c1, o1, l1] = SKY[i], f = (h - h0) / (h1 - h0);
   const c = hex(c0).map((v, j) => Math.round(v + (hex(c1)[j] - v) * f));
   const n = isN(playing) ? 0 : 1;
-  $('shade').style.backgroundColor = `rgb(${c})`; $('shade').style.opacity = (o0 + (o1 - o0) * f) * n; $('lamp').style.opacity = (l0 + (l1 - l0) * f) * n;
+  const d = (o0 + (o1 - o0) * f) * n;   // 天暗的程度（0 白天～0.8 深夜）
+  // 2026-12-17：只靠罩色＋亮光混合會霧霧的像眩光，改成畫面本身調暗、加一點對比，罩色淡一點
+  $('shade').style.backgroundColor = `rgb(${c})`; $('shade').style.opacity = d * .8; $('lamp').style.opacity = Math.min(1, (l0 + (l1 - l0) * f) * n * 1.3);
+  vids.forEach(v => v.style.filter = d > .01 ? `brightness(${(1 - d * .3).toFixed(3)}) contrast(${(1 + d * .08).toFixed(3)}) saturate(${(1 - d * .28).toFixed(3)})` : 'none');
 }
 sky(); setInterval(sky, 60e3); addEventListener('hashchange', sky);
 

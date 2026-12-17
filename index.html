@@ -190,7 +190,7 @@ function trim(b) {   // 換窩 20 秒後，放掉別的窩的片段
   setTimeout(() => { for (const n of Object.keys(blobs)) if (!n.startsWith(b + '_') && !n.startsWith('eat_') && n !== playing) { URL.revokeObjectURL(blobs[n]); delete blobs[n]; } }, 20e3);
 }
 const warmBed = b => (trim(b), warm(night() ? NIGHTS.map(a => `${b}_${a}`).concat(dayClips(b)) : dayClips(b).concat(NIGHTS.map(a => `${b}_${a}`))));
-const dayClips = b => ([...['up', 'alert', 'tilt', 'toy', 'down', 'belly'].map(a => `${b}_${a}`), ...(b === 'mat' ? ['mat_pet'] : []), ...BEDS[b].idle.map(a => `${b}_${a}`), `${b}_leave`, `${b}_enter`, `${b}_walk`]);
+const dayClips = b => ([...['up', 'alert', 'tilt', 'toy', 'down', 'belly'].map(a => `${b}_${a}`), ...BEDS[b].idle.map(a => `${b}_${a}`), `${b}_leave`, `${b}_enter`, `${b}_walk`]);
 function load(v, name) { const src = blobs[name] || `clips/${name}.mp4`; if (v.dataset.name !== name || (blobs[name] && v.src !== src)) { v.dataset.name = name; v.src = src; v.load(); } }
 function ready(v) {
   return new Promise((ok, bad) => {
@@ -296,7 +296,7 @@ function react(source) {
   } else {         // 趴著：抬頭看你（灰墊有手在摸的版本）
     if (source === 'call') r = recent(`${S.bed}_sit`, 2) ? 'up' : weighted([['sit', 3], ['up', 2]]);  // 叫牠：多半坐起來看你
     else if (many > 7) r = weighted([['breathe', 3], ['yawn', 1], ['ear', has.includes('ear') ? 1 : 0]]);
-    else r = weighted([['up', 3], ['pet', S.bed === 'mat' ? 2 : 0]]);
+    else r = 'up';   // 不用有手的 mat_pet（2026-12-17：多一隻手怪怪的）
   }
   S.miss = Math.max(0, S.miss - .3);
   const clip = `${S.bed}_${r}`;

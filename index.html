@@ -105,7 +105,22 @@ nav.open #bMenu svg{transform:rotate(45deg)}
 #diary li{font-size:14px;line-height:1.55;border-left:2px solid var(--gold);padding:2px 0 2px 10px}
 #diary li span{display:block;font-size:12px;opacity:.7}
 #info .close{appearance:none;display:block;width:100%;margin-top:16px;border:1px solid var(--line);background:rgba(255,240,220,.06);color:var(--ink);border-radius:999px;min-height:46px;font:500 15px "Noto Sans TC",sans-serif;cursor:pointer}
-@media (prefers-reduced-motion:reduce){.float{animation-duration:.01s}#heart.pop{animation:none}#sheet .panel{transition:none}}
+/* 聖誕限定 */
+#gift{position:fixed;inset:0;z-index:18;display:none;appearance:none;border:0;padding:0;margin:0;width:100%;background:#1a120b url(img/xmas_box.jpg) center/cover no-repeat;color:var(--ink);font:inherit;cursor:pointer;opacity:1;transition:opacity .35s}
+#gift.show{display:block}#gift.off{opacity:0;pointer-events:none}
+#gift::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 60% 32% at 47% 50%,rgba(255,214,130,.38),transparent 70%);animation:glow 2.4s ease-in-out infinite}
+#gift span{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 15%);transform:translateX(-50%);white-space:nowrap;background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:999px;padding:12px 22px;font-size:17px}
+@keyframes glow{0%,100%{opacity:.25}50%{opacity:1}}
+body.gifting header,body.gifting #stats,body.gifting nav,body.gifting #hint{visibility:hidden}
+#snow{position:fixed;inset:0;width:100%;height:100%;z-index:18;pointer-events:none;opacity:0;transition:opacity 1.5s}
+#snow.on{opacity:1}
+#xcard{position:fixed;inset:0;z-index:19;display:flex;align-items:center;justify-content:center;background:rgba(10,6,3,.35);opacity:0;pointer-events:none;transition:opacity .6s}
+#xcard.show{opacity:1;pointer-events:auto}
+#xcard div{width:min(300px,82vw);text-align:center;background:rgba(36,24,15,.9);border:1px solid var(--gold);border-radius:24px;padding:28px 22px 22px}
+#xcard h2{margin:0 0 8px;font:500 26px "Noto Sans TC",sans-serif;color:var(--gold)}
+#xcard p{margin:0 0 20px;white-space:pre-line}
+#xcard button{appearance:none;width:100%;min-height:46px;border-radius:999px;border:0;background:var(--gold);color:#2a1a0c;font:500 16px "Noto Sans TC",sans-serif;cursor:pointer}
+@media (prefers-reduced-motion:reduce){#gift::before{animation:none}.float{animation-duration:.01s}#heart.pop{animation:none}#sheet .panel{transition:none}}
 </style>
 </head>
 <body>
@@ -146,6 +161,9 @@ nav.open #bMenu svg{transform:rotate(45deg)}
   <h3>Cooper 日記</h3><ol id="diary"></ol>
   <button class="close" id="infoClose">關起來</button>
 </div></div>
+<button id="gift"><span>點一下打開禮物</span></button>
+<canvas id="snow"></canvas>
+<div id="xcard" role="dialog" aria-modal="true" aria-labelledby="xTitle"><div><h2 id="xTitle">聖誕快樂！</h2><p id="xText"></p><button id="xOk">陪 Cooper 過聖誕</button></div></div>
 <div id="debug"></div>
 <label id="hap"><input type="checkbox" switch></label>
 
@@ -166,7 +184,11 @@ const CALM = new Set(['breathe','ear','alert','nlight','ndeep','obreathe']);
 /* 2026-12-17 夜晚開燈整套：天黑後醒著＝真的開燈拍的片段（{窩}_o*），不再拿白天片段罩暗色
    {窩}_on 睡醒開燈（暗→亮）、{窩}_off 關燈（亮→暗，_on 倒放）、{窩}_oleave/_oenter、eat_{食物}_n
    畫面分三組：d 白天、n 關燈睡覺、o 開燈醒著；組別不同才用 2 秒淡接 */
-const grp = n => !n ? 'd' : /_n(light|flip|flipr|deep|wake)$/.test(n) ? 'n' : /^(mat|round|white)_o[a-z]+$/.test(n) || /^eat_.*_n$/.test(n) ? 'o' : 'd';
+/* 聖誕限定（2026-12-25～12-31，過了自動恢復）：xmas_open 開禮物盒、xmas_breathe／xmas_look 戴聖誕帽趴在樹旁
+   第一次打開先看到禮物盒。測試：#xmas 強制聖誕、#xmas&gift 再看一次禮物盒、#noxmas 關掉 */
+const xmas = () => { const h = location.hash; if (h.includes('noxmas')) return false; if (h.includes('xmas')) return true; const d = new Date(); return d.getFullYear() === 2026 && d.getMonth() === 11 && d.getDate() >= 25; };
+const XCLIPS = ['xmas_open', 'xmas_breathe', 'xmas_look'], XOPEN_AT = 2400;   // XOPEN_AT：開盒片段裡 Cooper 探出頭的時間
+const grp = n => !n ? 'd' : n.startsWith('xmas_') ? 'x' : /_n(light|flip|flipr|deep|wake)$/.test(n) ? 'n' : /^(mat|round|white)_o[a-z]+$/.test(n) || /^eat_.*_n$/.test(n) ? 'o' : 'd';
 const startG = n => /_on$/.test(n || '') ? 'n' : /_off$/.test(n || '') ? 'o' : grp(n);
 const endG = n => /_on$/.test(n || '') ? 'o' : /_off$/.test(n || '') ? 'n' : grp(n);
 const upNow = () => /_(alert|tilt|toy|belly|up|shake)$/.test(playing || '');   // 白天：現在是抬頭看你的姿勢（v7 起是主要姿勢）
@@ -254,6 +276,7 @@ const recent = (n, k = 4) => history.slice(-k).filter(x => x === n).length;
 function idlePick() {
   const b = S.bed;
   if (asleep()) {   // 晚上：淺睡幾輪 → 翻身四腳朝天熟睡 → 偶爾翻回淺睡
+    if (endG(playing) === 'x') return `${b}_nlight`;   // 聖誕：關燈睡覺（帽子拿下來）
     if (endG(playing) === 'o') return `${b}_off`;   // 開著燈：先關燈
     if (endG(playing) === 'd') return upNow() ? `${b}_down` : `${b}_nlight`;   // 抬著頭：先趴下再睡
     if (playing.endsWith('_nflip')) deepUntil = Date.now() + (10 + Math.random() * 10) * 60e3;
@@ -261,6 +284,7 @@ function idlePick() {
     return recent(`${b}_nlight`, 4) >= 3 && Math.random() < .4 ? `${b}_nflip` : `${b}_nlight`;
   }
   if (deepNow()) return `${b}_nflipr`;   // 天亮了或被叫起來：先翻回趴著
+  if (xmas()) return recent('xmas_look', 2) || Math.random() < .55 ? 'xmas_breathe' : 'xmas_look';
   const g = endG(playing), e = energy(), tired = 1 - e, has = BEDS[S.bed].idle, hu = hunger(), fu = full();
   if (lit()) {   // 天黑醒著：開燈的房間
     if (g === 'n') return `${b}_on`;                                   // 睡醒：開燈
@@ -308,10 +332,11 @@ async function warm(names) {   // 背景下載成記憶體裡的檔案，之後�
 }
 const NIGHTS = ['nlight', 'nflip', 'nflipr', 'ndeep', 'nwake'];
 function trim(b) {   // 換窩 20 秒後，放掉別的窩的片段
-  setTimeout(() => { for (const n of Object.keys(blobs)) if (!n.startsWith(b + '_') && !n.startsWith('eat_') && n !== playing) { URL.revokeObjectURL(blobs[n]); delete blobs[n]; } }, 20e3);
+  setTimeout(() => { for (const n of Object.keys(blobs)) if (!n.startsWith(b + '_') && !n.startsWith('eat_') && !n.startsWith('xmas_') && n !== playing) { URL.revokeObjectURL(blobs[n]); delete blobs[n]; } }, 20e3);
 }
 const LITS = ['on', 'off', 'obreathe', 'olook', 'otilt', 'oyawn', 'obelly', 'oshake', 'otalk', 'oleave', 'oenter'];
 const warmBed = b => { trim(b); const N = NIGHTS.map(a => `${b}_${a}`), L = LITS.map(a => `${b}_${a}`);
+  if (xmas()) warm(XCLIPS);
   warm(night() ? [...N, ...L, ...dayClips(b)] : lit() ? [...L, ...N, ...dayClips(b)] : [...dayClips(b), ...L, ...N]); };
 const dayClips = b => ([...['up', 'alert', 'tilt', 'toy', 'down', 'belly', 'shake'].map(a => `${b}_${a}`), ...BEDS[b].idle.map(a => `${b}_${a}`), `${b}_leave`, `${b}_enter`, `${b}_walk`]);
 function load(v, name) { const src = blobs[name] || `clips/${name}.mp4`; if (v.dataset.name !== name || (blobs[name] && v.src !== src)) { v.dataset.name = name; v.src = src; v.load(); } }
@@ -347,7 +372,8 @@ async function play(name, fade = 0) {
 
 async function life() {
   warmBed(S.bed);
-  await play(asleep() ? `${S.bed}_nlight` : lit() ? `${S.bed}_obreathe` : `${S.bed}_up`);   // 白天一打開就抬頭看你；天黑開著燈
+  if (xmas() && (!LS('cooper_xmas2026') || location.hash.includes('gift'))) await giftOpening();
+  else await play(asleep() ? `${S.bed}_nlight` : xmas() ? 'xmas_breathe' : lit() ? `${S.bed}_obreathe` : `${S.bed}_up`);   // 白天一打開就抬頭看你；天黑開著燈
   for (;;) {
     let step;
     if (script.length) step = script.shift();
@@ -358,7 +384,7 @@ async function life() {
     }
     if (step.away) { await away(); continue; }
     if (step.bed) { S.bed = step.bed; LS('cooper_bed', S.bed); warmBed(S.bed); }
-    try { await play(step.clip, startG(step.clip) !== endG(playing) ? Math.max(step.fade || 0, 2000) : step.fade || 0); }
+    try { await play(step.clip, startG(step.clip) !== endG(playing) || playing === 'xmas_open' ? Math.max(step.fade || 0, 2000) : step.fade || 0); }
     catch (e) { console.warn(e); script = []; setBusy(false); await sleep(300); planned = `${S.bed}_breathe`; }
     if (step.then) step.then();
     if (step.last) { setBusy(false); step.last(); }
@@ -375,7 +401,8 @@ function voice(list, delay = 0, vol = 1, force = false) {
 }
 function onStart(name) {
   const a0 = name.split('_')[1], lt = /^o(breathe|look|tilt|yawn|belly|shake|talk|leave|enter)$/.test(a0);
-  const act = lt ? (a0 === 'olook' ? 'lookup' : a0.slice(1)) : a0;   // 開燈版跟白天同一套聲音
+  const act = name === 'xmas_look' ? 'lookup' : lt ? (a0 === 'olook' ? 'lookup' : a0.slice(1)) : a0;   // 開燈版跟白天同一套聲音
+  if (name === 'xmas_open') { bells(XOPEN_AT / 1000); voice(WHINES, XOPEN_AT + 900, 1, true); }
   if (act === 'pet') voice(WHINES, 1200);
   if (act === 'nwake') voice(WHINES, 1800, .35);   // 睡迷糊：小小聲
   if (act === 'lookup' && (byUser || hunger() > .7 || Math.random() < .35)) voice(WHINES, 900);
@@ -396,6 +423,7 @@ function onStart(name) {
 function haptic() { try { navigator.vibrate && navigator.vibrate(15); } catch (e) {} try { $('hap').click(); } catch (e) {} }
 function heart(x, y) { const h = $('heart'); h.style.left = x + 'px'; h.style.top = y + 'px'; h.classList.remove('pop'); void h.offsetWidth; h.classList.add('pop'); }
 function unlock() {
+  if (xmas()) audioOn();
   if (S.unlocked) return; S.unlocked = true; $('hint').classList.add('gone');
   Object.values(snd).forEach(a => { a.muted = true; a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); });
 }
@@ -416,7 +444,8 @@ function react(source) {
   S.petLog = S.petLog.filter(t => now - t < 40000); S.petLog.push(now);
   const many = S.petLog.length, has = BEDS[S.bed].idle;
   let r;
-  if (lit() && endG(playing) !== 'n') {   // 天黑開著燈：趴著抬頭看你、歪頭、翻肚
+  if (endG(playing) === 'x') r = many > 7 && source !== 'call' ? 'breathe' : 'look';
+  else if (lit() && endG(playing) !== 'n') {   // 天黑開著燈：趴著抬頭看你、歪頭、翻肚
     if (source === 'call') r = weighted([['otilt', 3], ['olook', 2], ['otalk', Date.now() - lastTalk < 3 * 60e3 ? 0 : 1 + S.miss]]);
     else if (many > 7) r = weighted([['obreathe', 3], ['oyawn', 1]]);
     else if (many > 3) r = weighted([['obelly', 3], ['otilt', 1]]);
@@ -432,7 +461,7 @@ function react(source) {
     else r = 'up';   // 不用有手的 mat_pet（2026-12-17：多一隻手怪怪的）
   }
   S.miss = Math.max(0, S.miss - .3);
-  const clip = `${S.bed}_${r}`;
+  const clip = `${endG(playing) === 'x' ? 'xmas' : S.bed}_${r}`;
   if (clip === playing || reactQ === clip) return;
   reactQ = clip; byUser = true; load(vids[1 - front], clip);   // 馬上開始準備這段
   if (CALM.has(playing?.split('_')[1]) && interrupt) { cutIn = true; interrupt(); }      // 正在做小動作：馬上回應
@@ -452,7 +481,12 @@ function feed(food) {
   decay();
   if (full()) { say('Cooper 現在很飽，不想吃'); react('call'); return; }   // 吃飽了：只歪頭看你
   const b = S.bed, o = lit() ? 'o' : '', n = lit() ? '_n' : ''; setBusy(true); reactQ = null;
-  script = [
+  if (xmas()) say('先把帽子拿下來吃飯');
+  script = xmas() ? [   // 聖誕：吃飯用開燈的飯碗角落，吃完回到聖誕樹旁
+    ...toRest(b).filter(s => !s.clip.endsWith('_on')),
+    { clip: `eat_${food}_n`, then: () => { gain('food', FOOD_GAIN[food], 3); log('eat', food); } },
+    { clip: 'xmas_breathe', last: () => { LS('cooper_fed', Date.now()); } },
+  ] : [
     ...toRest(b),
     { clip: `${b}_${o}leave` },
     { clip: `eat_${food}${n}`, fade: 700, then: () => { gain('food', FOOD_GAIN[food], 3); log('eat', food); } },
@@ -462,6 +496,7 @@ function feed(food) {
 }
 function walk() {
   if (S.busy) return;
+  if (xmas()) { say('外面好冷，Cooper 想在家陪你過節'); react('call'); return; }
   const left = Math.ceil((ST.walkAt + 60 * 60e3 - Date.now()) / 60e3);
   if (left > 0) { say(`剛散完步，Cooper 想休息一下（再 ${left} 分鐘）`); return; }
   if (night()) { say('太晚了，明天再帶 Cooper 去散步'); return; }
@@ -477,7 +512,8 @@ function walk() {
 let ballAt = 0;
 function throwBall() {
   if (S.busy) return;
-  if (asleep()) { say('Cooper 在睡覺，噓…明天再玩球'); return; }
+  if (asleep()) { say(xmas() ? 'Cooper 在睡覺，噓…' : 'Cooper 在睡覺，噓…明天再玩球'); return; }
+  if (xmas()) { if (playing === 'xmas_open') return; setBusy(true); reactQ = null; script = [{ clip: 'xmas_open', fade: 700, last: () => {} }]; if (interrupt) interrupt(); return; }   // 聖誕：再拆一次禮物
   if (lit()) { say('天黑了，球收起來了，明天再玩'); react('call'); return; }
   if (playing?.endsWith('_toy')) { say('Cooper 正在玩球'); return; }
   const b = S.bed; setBusy(true); reactQ = null; ballAt = 1;
@@ -499,6 +535,46 @@ function ballFly() {   // 從下方中間拋出去，落在左下角掉出畫面
     { opacity: 1, offset: .92, transform: `translate(${-w * .55}px,${H * .86 - w / 2}px) scale(1) rotate(400deg)` },
     { opacity: 0, transform: `translate(${-w * .9}px,${H * .88 - w / 2}px) scale(1) rotate(430deg)` },
   ], { duration: 1000, delay: 120, fill: 'none' });
+}
+/* ================= 聖誕：禮物盒開場、鈴鐺、飄雪、小卡 ================= */
+let ac = null;
+function audioOn() { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} }
+function bell(f, t, vol = .12) {   // 一顆小鈴鐺：幾個不成倍數的泛音，快速衰減
+  [[1, 1], [2.76, .5], [5.4, .22]].forEach(([k, a]) => { const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = f * k; g.gain.setValueAtTime(vol * a, t); g.gain.exponentialRampToValueAtTime(.0001, t + 1.3 / k); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 1.4 / k); });
+}
+function bells(at) {   // 盒子晃的時候輕輕兩下，探頭那一刻一串往上的鈴聲
+  if (!ac) return; const t = ac.currentTime + .05;
+  bell(1568, t + .3, .05); bell(1568, t + .9, .05);
+  [1047, 1319, 1568, 2093, 2637].forEach((f, i) => bell(f, t + at + i * .11));
+}
+let snowOn = false;
+function snow(on) {
+  const c = $('snow'); c.classList.toggle('on', on);
+  if (!on) { setTimeout(() => { snowOn = false; }, 1600); return; }
+  if (snowOn || matchMedia('(prefers-reduced-motion:reduce)').matches) return; snowOn = true;
+  const k = Math.min(2, devicePixelRatio || 1), W = c.width = innerWidth * k, H = c.height = innerHeight * k, x = c.getContext('2d');
+  const F = Array.from({ length: 70 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: (.8 + Math.random() * 2.2) * k, v: (22 + Math.random() * 38) * k, p: Math.random() * 6.3 }));
+  let last = performance.now();
+  (function step(now) {
+    if (!snowOn) { x.clearRect(0, 0, W, H); return; }
+    const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now; x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(255,255,255,.75)';
+    for (const f of F) { f.y += f.v * dt; f.p += dt; if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; } x.beginPath(); x.arc(f.x + Math.sin(f.p) * 9 * k, f.y, f.r, 0, 6.3); x.fill(); }
+    requestAnimationFrame(step);
+  })(last);
+}
+const daysTogether = () => { const a = new Date(+LS('cooper_since')), b = new Date(); a.setHours(0, 0, 0, 0); b.setHours(0, 0, 0, 0); return Math.round((b - a) / 864e5) + 1; };
+async function giftOpening() {
+  const g = $('gift'); document.body.classList.add('gifting'); g.classList.add('show'); setBusy(true); snow(true);
+  await new Promise(res => g.addEventListener('click', res, { once: true }));
+  unlock(); audioOn(); haptic(); wake(); g.querySelector('span').textContent = '打開中…';
+  for (let i = 0; i < 100 && !blobs.xmas_open; i++) await sleep(100);   // 網路慢：等片段下載好（最多 10 秒）
+  let failed = false; const done = play('xmas_open').catch(e => { failed = true; console.warn(e); });
+  while (!failed && playing !== 'xmas_open') await sleep(30);   // 影片真的開始播才收掉禮物盒那張圖
+  g.classList.add('off'); setTimeout(() => g.classList.remove('show'), 400);
+  await done; if (!failed) { LS('cooper_xmas2026', Date.now()); log('xmas'); }
+  wake(); $('xText').textContent = daysTogether() > 1 ? `今天是 Cooper\n在手機裡陪你的第 ${daysTogether()} 天` : 'Cooper 今天陪你一起過節'; $('xcard').classList.add('show');
+  $('xOk').onclick = () => { haptic(); $('xcard').classList.remove('show'); document.body.classList.remove('gifting'); setBusy(false); wake(); react('call'); setTimeout(() => snow(false), 6000); };
 }
 let homeNow = null;
 function away() {   // 出門中：之後可以換成 AR 散步
@@ -557,6 +633,7 @@ $('bSleep').onclick = guard(() => {
   if (interrupt && CALM.has(playing?.split('_')[1])) interrupt();
 }, false);
 /* 「動作」按鈕：點了往上噴出六個選項，點選項或空白處收起來 */
+if (xmas()) $('bBall').innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2-4-6-3-5-1 .5 1 3 1 5 1zm0 0c2-4 6-3 5-1-.5 1-3 1-5 1z"/></svg>拆禮物';
 const nav = document.querySelector('nav'), fanBtns = [...nav.querySelectorAll('.fan button')];
 fanBtns.forEach((b, i) => { const a = (170 - i * 160 / (fanBtns.length - 1)) * Math.PI / 180, r = Math.min(150, innerWidth * .39);
   b.style.setProperty('--x', `${Math.round(Math.cos(a) * r)}px`); b.style.setProperty('--y', `${Math.round(-Math.sin(a) * r - 26)}px`); b.style.setProperty('--i', i);
@@ -656,6 +733,7 @@ function diaryLine(d) {
   if (d.toy) p.push(`玩球 ${d.toy} 次`);
   if (d.ball) p.push(`你丟球給牠 ${d.ball} 次`);
   if (d.scratch) p.push(`甩耳朵 ${d.scratch} 次`);
+  if (d.xmas) p.push('一起拆了聖誕禮物');
   if (d.talk) p.push(`跟你講話 ${d.talk} 次`);
   return p.join('・') || '安安靜靜地過了一天';
 }

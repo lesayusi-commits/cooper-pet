@@ -186,7 +186,7 @@ const CALM = new Set(['breathe','ear','alert','nlight','ndeep','obreathe']);
    畫面分三組：d 白天、n 關燈睡覺、o 開燈醒著；組別不同才用 2 秒淡接 */
 /* 聖誕限定（2026-12-25～12-31，過了自動恢復）：xmas_open 開禮物盒、xmas_breathe／xmas_look 戴聖誕帽趴在樹旁
    第一次打開先看到禮物盒。測試：#xmas 強制聖誕、#xmas&gift 再看一次禮物盒、#noxmas 關掉 */
-const xmas = () => { const h = location.hash; if (h.includes('noxmas')) return false; if (h.includes('xmas')) return true; const d = new Date(); return d.getFullYear() === 2026 && d.getMonth() === 11 && d.getDate() >= 25; };
+const xmas = () => { const h = location.hash; if (h.includes('noxmas')) return false; if (h.includes('xmas') || h.includes('gift')) return true; const d = new Date(); return d.getFullYear() === 2026 && d.getMonth() === 11 && d.getDate() === 25; };   // 2026-12-26 提早換回平常版；網址加 #gift 或 #xmas 還看得到
 const XCLIPS = ['xmas_open', 'xmas_breathe', 'xmas_look'], XOPEN_AT = 2400;   // XOPEN_AT：開盒片段裡 Cooper 探出頭的時間
 const grp = n => !n ? 'd' : n.startsWith('xmas_') ? 'x' : /_n(light|flip|flipr|deep|wake)$/.test(n) ? 'n' : /^(mat|round|white)_o[a-z]+$/.test(n) || /^eat_.*_n$/.test(n) ? 'o' : 'd';
 const startG = n => /_on$/.test(n || '') ? 'n' : /_off$/.test(n || '') ? 'o' : grp(n);
